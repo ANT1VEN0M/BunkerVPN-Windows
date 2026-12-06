@@ -18,6 +18,21 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
+      - name: Detect release version
+        id: version
+        shell: pwsh
+        run: |
+          $version = [xml](Get-Content "src/BunkerVPN/BunkerVPN.csproj").Project.PropertyGroup.Version
+          $previous = ""
+          try {
+            $previousContent = git show "HEAD^:src/BunkerVPN/BunkerVPN.csproj"
+            if ($previousContent -match '<Version>([^<]+)</Version>') { $previous = $Matches[1] }
+          } catch { }
+          $changed = ($version -ne $previous)
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "changed=$changed" >> $env:GITHUB_OUTPUT
+          Write-Host "Release version: $version; changed: $changed"
+
       - name: Setup .NET 8.0 SDK
         uses: actions/setup-dotnet@v4
         with:
@@ -109,7 +124,7 @@ jobs:
       - name: Create Portable ZIP
         shell: pwsh
         run: |
-          Compress-Archive -Path publish\* -DestinationPath dist\BunkerVPN-Windows-v1.0.14-Portable.zip -CompressionLevel Optimal
+          Compress-Archive -Path publish\* -DestinationPath dist\BunkerVPN-Windows-v1.0.15-Portable.zip -CompressionLevel Optimal
 
       - name: Compile Inno Setup Installer
         shell: pwsh
@@ -126,25 +141,30 @@ jobs:
       - name: Upload Build Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: BunkerVPN-Windows-v1.0.14
+          name: BunkerVPN-Windows-v1.0.15
           path: |
-            dist\BunkerVPN-Windows-v1.0.14-Setup.exe
-            dist\BunkerVPN-Windows-v1.0.14-Portable.zip
+            dist\BunkerVPN-Windows-v1.0.15-Setup.exe
+            dist\BunkerVPN-Windows-v1.0.15-Portable.zip
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
-        if: startsWith(github.ref, 'refs/tags/')
+        if: startsWith(github.ref, 'refs/tags/') || (github.ref == 'refs/heads/main' && steps.version.outputs.changed == 'True')
         with:
-          tag_name: ${{ github.ref_name }}
-          name: BunkerVPN for Windows v1.0.14 🛡️ YouTube 4K, NCSI Bypass & gVisor TUN Edition
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('v{0}', steps.version.outputs.version) }}
+          name: BunkerVPN for Windows v1.0.15 — Startup reliability update
           body: |
-            # 🐈‍⬛ BunkerVPN for Windows PC (Release v1.0.14)
+            # 🐈‍⬛ BunkerVPN for Windows PC (Release v1.0.15)
+
+            ### 🔧 Исправления v1.0.15:
+            - Подтверждение запуска sing-box до отображения успешного подключения.
+            - Уникальный временный конфиг для каждого запуска.
+            - Удаление временного конфига после старта или неудачной попытки запуска.
             
             ⚡ Выделенный каталог серверов YouTube 4K Ultra, решение проблемы «Без доступа к Интернету» в трее Windows, сетевой стек gVisor и VLESS XUDP!
 
             ---
 
-            ### 🚀 Что нового в v1.0.14:
+            ### 🚀 Что нового в v1.0.15:
             * 📺 **Выделенный каталог «YouTube 4K Ultra»:**
               - Добавлена новая предустановленная подписка с выделенными серверами без буферизации для плавного просмотра 4K/2K 60fps контента на ПК.
             * 🛡️ **Решение проблемы «Без доступа к Интернету» (Жёлтый треугольник в трее Windows):**
@@ -169,8 +189,8 @@ jobs:
             ---
 
             ### 📦 Скачать:
-            * 📥 **Установщик (Installer):** [BunkerVPN-Windows-v1.0.14-Setup.exe](https://github.com/ANT1VEN0M/BunkerVPN-Windows/releases/download/v1.0.14/BunkerVPN-Windows-v1.0.14-Setup.exe)
-            * 🧰 **Портативная версия (Portable ZIP):** [BunkerVPN-Windows-v1.0.14-Portable.zip](https://github.com/ANT1VEN0M/BunkerVPN-Windows/releases/download/v1.0.14/BunkerVPN-Windows-v1.0.14-Portable.zip)
+            * 📥 **Установщик (Installer):** [BunkerVPN-Windows-v1.0.15-Setup.exe](https://github.com/ANT1VEN0M/BunkerVPN-Windows/releases/download/v1.0.15/BunkerVPN-Windows-v1.0.15-Setup.exe)
+            * 🧰 **Портативная версия (Portable ZIP):** [BunkerVPN-Windows-v1.0.15-Portable.zip](https://github.com/ANT1VEN0M/BunkerVPN-Windows/releases/download/v1.0.15/BunkerVPN-Windows-v1.0.15-Portable.zip)
           files: |
             dist/*-Setup.exe
             dist/*-Portable.zip
