@@ -19,6 +19,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          fetch-tags: true
 
       - name: Detect release version
         id: version
@@ -26,9 +27,8 @@ jobs:
         run: |
           $projectContent = Get-Content "src/BunkerVPN/BunkerVPN.csproj" -Raw
           $version = [regex]::Match($projectContent, '<Version>([^<]+)</Version>').Groups[1].Value
-          $previous = ""
-          $previousContent = git show "HEAD^:src/BunkerVPN/BunkerVPN.csproj"
-          if ($previousContent -match '<Version>([^<]+)</Version>') { $previous = $Matches[1] }
+          $latestTag = git tag --list 'v*' --sort=-version:refname | Select-Object -First 1
+          $previous = if ($latestTag) { $latestTag.TrimStart('v') } else { "" }
           $changed = ($version -ne $previous)
           "version=$version" >> $env:GITHUB_OUTPUT
           "changed=$changed" >> $env:GITHUB_OUTPUT
