@@ -38,7 +38,7 @@ namespace BunkerVPN.Services
             }
 
             var configJson = ConfigGenerator.GenerateSingBoxConfig(node, settings);
-            var configPath = Path.Combine(Path.GetTempPath(), "bunker_singbox_config.json");
+            var configPath = Path.Combine(Path.GetTempPath(), $"bunker_singbox_{Guid.NewGuid():N}.json");
             await File.WriteAllTextAsync(configPath, configJson);
 
             LogReceived?.Invoke($"[+] [PC v{UpdateService.CurrentVersion}] Starting core with server: {node.Name} ({node.Protocol}) in {settings.VpnMode} mode...");
@@ -83,10 +83,25 @@ namespace BunkerVPN.Services
                 var started = _coreProcess.Start();
                 if (started)
                 {
-                    _coreProcess.BeginOutputReadLine();
-                    _coreProcess.BeginErrorReadLine();
+                    var process = _coreProcess;
+                    process.BeginOutputReadLine();
+                    process.BeginErrorReadLine();
 
-                    // If System Proxy mode, enable Windows proxy
+                    // Process.Start only confirms that Windows created the process.
+                    // Give sing-box time to parse the config and initialize its listeners.
+                    await Task.Delay(800);
+                    if (process.HasExited)
+                    {
+                        LogReceived?.Invoke($"[-] sing-box exited during startup (code {process.ExitCode}).");
+                        process.Dispose();
+                        if (ReferenceEquals(_coreProcess, process)) _coreProcess = null;
+                        return false;
+                    }
+
+                    // sing-box has loaded the config; it no longer needs the temporary file.
+                    try { File.Delete(configPath); } catch { }
+
+                    // If System Proxy mode, enable Windows proxy only after core startup is confirmed.
                     if (settings.VpnMode.Equals("SystemProxy", StringComparison.OrdinalIgnoreCase))
                     {
                         SystemProxyManager.SetSystemProxy("127.0.0.1", 2080);
@@ -99,6 +114,11 @@ namespace BunkerVPN.Services
             catch (Exception ex)
             {
                 LogReceived?.Invoke($"[-] Failed to start core process: {ex.Message}");
+            }
+            finally
+            {
+                // Remove credentials from the temporary config on every failed-start path.
+                try { if (File.Exists(configPath)) File.Delete(configPath); } catch { }
             }
 
             return false;
