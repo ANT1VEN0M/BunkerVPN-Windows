@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
 using System.Text.Json;
+using System.Security.Cryptography;
 using System.Threading.Tasks;
 
 namespace BunkerVPN.Services
@@ -12,6 +13,8 @@ namespace BunkerVPN.Services
         public bool HasUpdate { get; set; }
         public string LatestVersion { get; set; } = "";
         public string DownloadUrl { get; set; } = "";
+        public string DownloadSha256 { get; set; } = "";
+        public long DownloadSize { get; set; }
         public string ReleaseNotes { get; set; } = "";
     }
 
@@ -66,26 +69,44 @@ namespace BunkerVPN.Services
 
                     if (IsNewerVersion(cleanTag, CurrentVersion))
                     {
-                        info.HasUpdate = true;
-                        info.LatestVersion = tagName;
-                        info.ReleaseNotes = body;
-
                         if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
                         {
                             foreach (var a in assets.EnumerateArray())
                             {
                                 var name = a.GetProperty("name").GetString() ?? "";
-                                if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && name.Contains("Setup", StringComparison.OrdinalIgnoreCase))
+                                if (!name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ||
+                                    !name.Contains("Setup", StringComparison.OrdinalIgnoreCase))
                                 {
-                                    info.DownloadUrl = a.GetProperty("browser_download_url").GetString() ?? "";
-                                    break;
+                                    continue;
                                 }
-                            }
-                        }
 
-                        if (!string.IsNullOrEmpty(info.DownloadUrl))
-                        {
-                            return info;
+                                var digest = a.TryGetProperty("digest", out var digestElement)
+                                    ? digestElement.GetString() ?? ""
+                                    : "";
+                                if (digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    digest = digest["sha256:".Length..];
+                                }
+
+                                var size = a.TryGetProperty("size", out var sizeElement)
+                                    ? sizeElement.GetInt64()
+                                    : 0L;
+                                var downloadUrl = a.GetProperty("browser_download_url").GetString() ?? "";
+
+                                // Do not offer an installer unless GitHub provides a SHA-256 digest and exact size.
+                                if (!IsValidSha256(digest) || size <= 0 || string.IsNullOrWhiteSpace(downloadUrl))
+                                {
+                                    continue;
+                                }
+
+                                info.HasUpdate = true;
+                                info.LatestVersion = tagName;
+                                info.ReleaseNotes = body;
+                                info.DownloadUrl = downloadUrl;
+                                info.DownloadSha256 = digest;
+                                info.DownloadSize = size;
+                                return info;
+                            }
                         }
                     }
                 }
@@ -98,8 +119,13 @@ namespace BunkerVPN.Services
             return info;
         }
 
-        public async Task<string> DownloadUpdateAsync(string downloadUrl, IProgress<int>? progress = null)
+        public async Task<string> DownloadUpdateAsync(string downloadUrl, string expectedSha256, long expectedSize, IProgress<int>? progress = null)
         {
+            if (!IsValidSha256(expectedSha256) || expectedSize <= 0)
+            {
+                throw new InvalidDataException("Отсутствуют корректные данные проверки целостности установщика.");
+            }
+
             var tempSetup = Path.Combine(Path.GetTempPath(), "BunkerVPN_Setup_Update.exe");
 
             var candidateMirrors = new List<string>();
@@ -137,14 +163,29 @@ namespace BunkerVPN.Services
                         }
                     }
 
-                    if (File.Exists(tempSetup) && new FileInfo(tempSetup).Length > 1000000)
+                    await fs.FlushAsync();
+                    fs.Close();
+
+                    var actualSize = new FileInfo(tempSetup).Length;
+                    if (actualSize != expectedSize)
                     {
-                        return tempSetup;
+                        throw new InvalidDataException($"Размер установщика не совпадает: ожидалось {expectedSize}, получено {actualSize} байт.");
                     }
+
+                    using var hashStream = File.OpenRead(tempSetup);
+                    using var sha256 = SHA256.Create();
+                    var actualHash = Convert.ToHexString(await sha256.ComputeHashAsync(hashStream));
+                    if (!string.Equals(actualHash, expectedSha256, StringComparison.OrdinalIgnoreCase))
+                    {
+                        throw new InvalidDataException("SHA-256 установщика не совпадает. Запуск заблокирован.");
+                    }
+
+                    return tempSetup;
                 }
                 catch (Exception ex)
                 {
                     lastEx = ex;
+                    try { if (File.Exists(tempSetup)) File.Delete(tempSetup); } catch { }
                 }
             }
 
@@ -164,6 +205,16 @@ namespace BunkerVPN.Services
             {
                 (System.Windows.Application.Current as App)?.ExitApplication();
             });
+        }
+
+        private static bool IsValidSha256(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value) || value.Length != 64) return false;
+            foreach (var c in value)
+            {
+                if (!Uri.IsHexDigit(c)) return false;
+            }
+            return true;
         }
 
         private static bool IsNewerVersion(string newVer, string curVer)
