@@ -67,25 +67,44 @@ jobs:
           Add-Type -AssemblyName System.Windows.Forms
           Add-Type -AssemblyName System.Drawing
 
+          if (-not (Test-Path "publish\core\sing-box.exe")) { throw "sing-box.exe is missing from the package." }
+          if (-not (Test-Path "publish\core\wintun.dll")) { throw "wintun.dll is missing from the package." }
+
           Write-Host "[+] Testing core version:"
           & "publish\core\sing-box.exe" version
+          if ($LASTEXITCODE -ne 0) { throw "sing-box version check failed with exit code $LASTEXITCODE." }
 
           Write-Host "[+] Launching BunkerVPN for smoke test..."
           $proc = Start-Process -FilePath "publish\BunkerVPN.exe" -PassThru
-          Start-Sleep -Seconds 4
+          try {
+            Start-Sleep -Seconds 8
+            $proc.Refresh()
+            if ($proc.HasExited) {
+              throw "BunkerVPN exited during startup (exit code $($proc.ExitCode))."
+            }
 
-          # Capture Screen to artifact
-          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $bitmap = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
-          $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-          $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
-          $screenshotPath = "dist\bunkervpn_smoke_test.png"
-          $bitmap.Save($screenshotPath, [System.Drawing.Imaging.ImageFormat]::Png)
-          $graphics.Dispose()
-          $bitmap.Dispose()
+            # Capture Screen to artifact only after the process survives startup.
+            $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bitmap = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+            $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+            try {
+              $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+              $screenshotPath = "dist\bunkervpn_smoke_test.png"
+              $bitmap.Save($screenshotPath, [System.Drawing.Imaging.ImageFormat]::Png)
+            }
+            finally {
+              $graphics.Dispose()
+              $bitmap.Dispose()
+            }
 
-          Write-Host "[+] Smoke test completed. Process alive: $(!$proc.HasExited)"
-          Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+            Write-Host "[+] Smoke test passed: BunkerVPN remained running for 8 seconds."
+          }
+          finally {
+            $proc.Refresh()
+            if (-not $proc.HasExited) {
+              Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+            }
+          }
 
       - name: Create Portable ZIP
         shell: pwsh
