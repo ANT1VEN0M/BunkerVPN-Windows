@@ -1,12 +1,12 @@
 #define MyAppName "BunkerVPN"
 #ifndef MyAppVersion
-  #define MyAppVersion "1.0.15"
+  #define MyAppVersion "1.0.16"
 #endif
 #define MyAppPublisher "Bunker Kota"
 #define MyAppURL "https://t.me/BUNKER_KOTA"
 #define MyAppExeName "BunkerVPN.exe"
 #ifndef MyOutputBaseFilename
-  #define MyOutputBaseFilename "BunkerVPN-Windows-v1.0.15-Setup"
+  #define MyOutputBaseFilename "BunkerVPN-Windows-v1.0.16-Setup"
 #endif
 
 [Setup]
