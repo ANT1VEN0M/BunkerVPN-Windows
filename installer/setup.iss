@@ -1,8 +1,13 @@
 #define MyAppName "BunkerVPN"
-#define MyAppVersion "1.0.14"
+#ifndef MyAppVersion
+  #define MyAppVersion "1.0.15"
+#endif
 #define MyAppPublisher "Bunker Kota"
 #define MyAppURL "https://t.me/BUNKER_KOTA"
 #define MyAppExeName "BunkerVPN.exe"
+#ifndef MyOutputBaseFilename
+  #define MyOutputBaseFilename "BunkerVPN-Windows-v1.0.15-Setup"
+#endif
 
 [Setup]
 AppId={{D98357A1-4A51-4D8E-B93E-0E56A8F1A28D}
@@ -16,7 +21,7 @@ DefaultDirName={autopf}\{#MyAppName}
 DefaultGroupName={#MyAppName}
 AllowNoIcons=yes
 OutputDir=..\dist
-OutputBaseFilename=BunkerVPN-Windows-v1.0.14-Setup
+OutputBaseFilename={#MyOutputBaseFilename}
 SetupIconFile=..\src\BunkerVPN\Resources\Icons\app_icon.ico
 Compression=lzma2/ultra64
 SolidCompression=yes
