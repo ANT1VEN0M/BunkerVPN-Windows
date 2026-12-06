@@ -145,7 +145,7 @@ jobs:
           name: BunkerVPN-Windows-v${{ steps.version.outputs.version }}
           path: |
             dist\BunkerVPN-Windows-v${{ steps.version.outputs.version }}-Setup.exe
-            dist\BunkerVPN-Windows-v1.0.15-Portable.zip
+            dist\BunkerVPN-Windows-v${{ steps.version.outputs.version }}-Portable.zip
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
@@ -156,12 +156,10 @@ jobs:
           body: |
             # 🐈‍⬛ BunkerVPN for Windows PC (Release v${{ steps.version.outputs.version }})
 
-            ### 🔧 Исправления v1.0.15:
-            - Подтверждение запуска sing-box до отображения успешного подключения.
-            - Уникальный временный конфиг для каждого запуска.
-            - Удаление временного конфига после старта или неудачной попытки запуска.
-            
-            ⚡ Выделенный каталог серверов YouTube 4K Ultra, решение проблемы «Без доступа к Интернету» в трее Windows, сетевой стек gVisor и VLESS XUDP!
+            ### 🔒 Исправления и защита v1.0.17:
+            - Автообновление проверяет SHA-256 и точный размер установщика по метаданным GitHub Release.
+            - Загрузки через зеркала проверяются до запуска; повреждённый или подменённый файл удаляется.
+            - Имена установщика и portable-архива автоматически соответствуют версии релиза.
 
             ---
 
@@ -190,8 +188,8 @@ jobs:
             ---
 
             ### 📦 Скачать:
-            * 📥 **Установщик (Installer):** [BunkerVPN-Windows-v1.0.15-Setup.exe](https://github.com/ANT1VEN0M/BunkerVPN-Windows/releases/download/v1.0.15/BunkerVPN-Windows-v1.0.15-Setup.exe)
-            * 🧰 **Портативная версия (Portable ZIP):** [BunkerVPN-Windows-v1.0.15-Portable.zip](https://github.com/ANT1VEN0M/BunkerVPN-Windows/releases/download/v1.0.15/BunkerVPN-Windows-v1.0.15-Portable.zip)
+            * 📥 **Установщик (Installer):** [BunkerVPN-Windows-v${{ steps.version.outputs.version }}-Setup.exe](https://github.com/ANT1VEN0M/BunkerVPN-Windows/releases/download/v${{ steps.version.outputs.version }}/BunkerVPN-Windows-v${{ steps.version.outputs.version }}-Setup.exe)
+            * 🧰 **Портативная версия (Portable ZIP):** [BunkerVPN-Windows-v${{ steps.version.outputs.version }}-Portable.zip](https://github.com/ANT1VEN0M/BunkerVPN-Windows/releases/download/v${{ steps.version.outputs.version }}/BunkerVPN-Windows-v${{ steps.version.outputs.version }}-Portable.zip)
           files: |
             dist/*-Setup.exe
             dist/*-Portable.zip
