@@ -42,7 +42,7 @@ namespace BunkerVPN.Services
             }
         }
 
-        public static string CurrentVersion => "1.0.17";
+        public static string CurrentVersion => "1.0.18";
 
         public async Task<UpdateInfo> CheckForUpdatesAsync()
         {
@@ -74,8 +74,8 @@ namespace BunkerVPN.Services
                             foreach (var a in assets.EnumerateArray())
                             {
                                 var name = a.GetProperty("name").GetString() ?? "";
-                                if (!name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ||
-                                    !name.Contains("Setup", StringComparison.OrdinalIgnoreCase))
+                                var expectedAssetName = $"BunkerVPN-Windows-{tagName}-Setup.exe";
+                                if (!string.Equals(name, expectedAssetName, StringComparison.OrdinalIgnoreCase))
                                 {
                                     continue;
                                 }
