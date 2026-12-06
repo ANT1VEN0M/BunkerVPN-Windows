@@ -17,6 +17,8 @@ jobs:
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Detect release version
         id: version
@@ -25,10 +27,8 @@ jobs:
           $projectContent = Get-Content "src/BunkerVPN/BunkerVPN.csproj" -Raw
           $version = [regex]::Match($projectContent, '<Version>([^<]+)</Version>').Groups[1].Value
           $previous = ""
-          if (git rev-parse --verify HEAD^ 2>$null) {
-            $previousContent = git show "HEAD^:src/BunkerVPN/BunkerVPN.csproj" 2>$null
-            if ($previousContent -match '<Version>([^<]+)</Version>') { $previous = $Matches[1] }
-          }
+          $previousContent = git show "HEAD^:src/BunkerVPN/BunkerVPN.csproj"
+          if ($previousContent -match '<Version>([^<]+)</Version>') { $previous = $Matches[1] }
           $changed = ($version -ne $previous)
           "version=$version" >> $env:GITHUB_OUTPUT
           "changed=$changed" >> $env:GITHUB_OUTPUT
