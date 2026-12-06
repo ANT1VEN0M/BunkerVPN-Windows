@@ -15,11 +15,13 @@ namespace BunkerVPN
         private static Mutex? _mutex;
         private Forms.NotifyIcon? _notifyIcon;
         private MainWindow? _mainWindow;
+        private bool _ownsMutex;
 
         protected override void OnStartup(StartupEventArgs e)
         {
             const string mutexName = "BunkerVPN_SingleInstance_Mutex_KotAntidot";
             _mutex = new Mutex(true, mutexName, out bool isNewInstance);
+            _ownsMutex = isNewInstance;
 
             if (!isNewInstance)
             {
@@ -117,17 +119,26 @@ namespace BunkerVPN
 
         public void ExitApplication()
         {
-            _mainWindow?.CleanUp();
-            _notifyIcon?.Dispose();
-            _mutex?.ReleaseMutex();
+            // Centralize cleanup in OnExit so processes, tray icon and mutex are released once.
             Shutdown();
         }
 
         protected override void OnExit(ExitEventArgs e)
         {
-            _mainWindow?.CleanUp();
-            _notifyIcon?.Dispose();
-            _mutex?.ReleaseMutex();
+            try { _mainWindow?.CleanUp(); } catch (Exception ex) { Debug.WriteLine($"Cleanup error: {ex}"); }
+            _mainWindow = null;
+
+            try { _notifyIcon?.Dispose(); } catch (Exception ex) { Debug.WriteLine($"Tray cleanup error: {ex}"); }
+            _notifyIcon = null;
+
+            if (_ownsMutex)
+            {
+                try { _mutex?.ReleaseMutex(); } catch (ApplicationException ex) { Debug.WriteLine($"Mutex release error: {ex}"); }
+            }
+            _mutex?.Dispose();
+            _mutex = null;
+            _ownsMutex = false;
+
             base.OnExit(e);
         }
     }

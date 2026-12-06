@@ -114,9 +114,9 @@ jobs:
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
-        if: startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/main'
+        if: startsWith(github.ref, 'refs/tags/')
         with:
-          tag_name: v1.0.14
+          tag_name: ${{ github.ref_name }}
           name: BunkerVPN for Windows v1.0.14 🛡️ YouTube 4K, NCSI Bypass & gVisor TUN Edition
           body: |
             # 🐈‍⬛ BunkerVPN for Windows PC (Release v1.0.14)
