@@ -125,7 +125,7 @@ jobs:
       - name: Create Portable ZIP
         shell: pwsh
         run: |
-          Compress-Archive -Path publish\* -DestinationPath dist\BunkerVPN-Windows-v1.0.15-Portable.zip -CompressionLevel Optimal
+          Compress-Archive -Path publish\* -DestinationPath dist\BunkerVPN-Windows-v${{ steps.version.outputs.version }}-Portable.zip -CompressionLevel Optimal
 
       - name: Compile Inno Setup Installer
         shell: pwsh
@@ -142,9 +142,9 @@ jobs:
       - name: Upload Build Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: BunkerVPN-Windows-v1.0.15
+          name: BunkerVPN-Windows-v${{ steps.version.outputs.version }}
           path: |
-            dist\BunkerVPN-Windows-v1.0.15-Setup.exe
+            dist\BunkerVPN-Windows-v${{ steps.version.outputs.version }}-Setup.exe
             dist\BunkerVPN-Windows-v1.0.15-Portable.zip
 
       - name: Publish GitHub Release
@@ -152,9 +152,9 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/') || (github.ref == 'refs/heads/main' && steps.version.outputs.changed == 'True')
         with:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('v{0}', steps.version.outputs.version) }}
-          name: BunkerVPN for Windows v1.0.15 — Startup reliability update
+          name: BunkerVPN for Windows v${{ steps.version.outputs.version }} — Installer and updater fix
           body: |
-            # 🐈‍⬛ BunkerVPN for Windows PC (Release v1.0.15)
+            # 🐈‍⬛ BunkerVPN for Windows PC (Release v${{ steps.version.outputs.version }})
 
             ### 🔧 Исправления v1.0.15:
             - Подтверждение запуска sing-box до отображения успешного подключения.
@@ -165,7 +165,7 @@ jobs:
 
             ---
 
-            ### 🚀 Что нового в v1.0.15:
+            ### 🚀 Что нового в v${{ steps.version.outputs.version }}:
             * 📺 **Выделенный каталог «YouTube 4K Ultra»:**
               - Добавлена новая предустановленная подписка с выделенными серверами без буферизации для плавного просмотра 4K/2K 60fps контента на ПК.
             * 🛡️ **Решение проблемы «Без доступа к Интернету» (Жёлтый треугольник в трее Windows):**
