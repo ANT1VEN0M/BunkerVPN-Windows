@@ -48,6 +48,20 @@ namespace BunkerVPN.ViewModels
             set { _updateDownloadUrl = value; OnPropertyChanged(); }
         }
 
+        private string _updateDownloadSha256 = "";
+        public string UpdateDownloadSha256
+        {
+            get => _updateDownloadSha256;
+            set { _updateDownloadSha256 = value; OnPropertyChanged(); }
+        }
+
+        private long _updateDownloadSize;
+        public long UpdateDownloadSize
+        {
+            get => _updateDownloadSize;
+            set { _updateDownloadSize = value; OnPropertyChanged(); }
+        }
+
         private int _updateDownloadProgress;
         public int UpdateDownloadProgress
         {
@@ -804,6 +818,8 @@ namespace BunkerVPN.ViewModels
                     IsUpdateAvailable = true;
                     UpdateVersion = update.LatestVersion;
                     UpdateDownloadUrl = update.DownloadUrl;
+                    UpdateDownloadSha256 = update.DownloadSha256;
+                    UpdateDownloadSize = update.DownloadSize;
                     UpdateCheckStatus = $"Доступно обновление: {update.LatestVersion}!";
                     (System.Windows.Application.Current as App)?.ShowNotification("BunkerVPN Обновление", $"Доступна новая версия {update.LatestVersion}!");
                 }
@@ -821,7 +837,10 @@ namespace BunkerVPN.ViewModels
 
         public async Task DownloadAndApplyUpdateAsync()
         {
-            if (string.IsNullOrEmpty(UpdateDownloadUrl) || IsDownloadingUpdate) return;
+            if (string.IsNullOrEmpty(UpdateDownloadUrl) ||
+                string.IsNullOrEmpty(UpdateDownloadSha256) ||
+                UpdateDownloadSize <= 0 ||
+                IsDownloadingUpdate) return;
 
             IsDownloadingUpdate = true;
             UpdateCheckStatus = "Загрузка обновления...";
@@ -834,7 +853,7 @@ namespace BunkerVPN.ViewModels
                     UpdateCheckStatus = $"Загрузка обновления: {p}%...";
                 });
 
-                var installerPath = await _updateService.DownloadUpdateAsync(UpdateDownloadUrl, progress);
+                var installerPath = await _updateService.DownloadUpdateAsync(UpdateDownloadUrl, UpdateDownloadSha256, UpdateDownloadSize, progress);
                 UpdateCheckStatus = "Запуск установщика...";
                 _updateService.LaunchInstallerAndExit(installerPath);
             }
