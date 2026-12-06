@@ -22,7 +22,8 @@ jobs:
         id: version
         shell: pwsh
         run: |
-          $version = [xml](Get-Content "src/BunkerVPN/BunkerVPN.csproj").Project.PropertyGroup.Version
+          $projectContent = Get-Content "src/BunkerVPN/BunkerVPN.csproj" -Raw
+          $version = [regex]::Match($projectContent, '<Version>([^<]+)</Version>').Groups[1].Value
           $previous = ""
           try {
             $previousContent = git show "HEAD^:src/BunkerVPN/BunkerVPN.csproj"
