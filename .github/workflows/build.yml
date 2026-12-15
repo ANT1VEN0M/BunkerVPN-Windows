@@ -179,40 +179,18 @@ jobs:
           body: |
             # 🐈‍⬛ BunkerVPN for Windows PC (Release v${{ steps.version.outputs.version }})
 
-            ### 🔒 Исправления и защита v1.0.18:
-            - Автообновление проверяет SHA-256 и точный размер установщика по метаданным GitHub Release.
-            - Загрузки через зеркала проверяются до запуска; повреждённый или подменённый файл удаляется.
-            - Имена установщика и portable-архива автоматически соответствуют версии релиза.
+            ### 🚀 Что нового:
+            - 📚 **27 источников подписок:** 8 базовых источников Bunker Auto Engine, 18 общественных источников из каталога OnPulse и личный источник Бункера Кота.
+            - 🐈‍⬛ **BL/WL MIX Бункера Кота:** добавлена личная подписка MosHub — https://hub.mos.ru/akelladejavu/bunker/-/raw/main/BLWL_MIX.txt.
+            - 🧹 **Точная дедупликация:** одинаковые URI удаляются без слияния серверов с разными ключами и параметрами.
+            - 🛡️ **Защищённое автообновление:** проверка SHA-256 и точного размера установщика до запуска.
+            - 📦 **Installer + Portable:** установщик и ZIP собираются для одной версии клиента.
 
-            ---
-
-            ### 🚀 Что нового в v${{ steps.version.outputs.version }}:
-            * 📺 **Выделенный каталог «YouTube 4K Ultra»:**
-              - Добавлена новая предустановленная подписка с выделенными серверами без буферизации для плавного просмотра 4K/2K 60fps контента на ПК.
-            * 🛡️ **Решение проблемы «Без доступа к Интернету» (Жёлтый треугольник в трее Windows):**
-              - Добавлен прямой байпас и приоритетное прямое разрешение системных проверок Windows NCSI (`msftconnecttest.com`, `msftncsi.com`).
-              - Теперь значок сетевого подключения Windows мгновенно рапортует «Доступ к Интернету», разблокируя Microsoft Store, OneDrive, Windows Update и Outlook.
-            * 🧠 **Сетевой стек gVisor по умолчанию в TUN:**
-              - Переход с гибридного стека на проверенный изолированный user-space стек `gvisor`.
-              - Исключает тихий сброс TCP-пакетов модулями WFP, брандмауэром Windows и сторонними антивирусами.
-            * ⚡ **Полноценная поддержка VLESS XUDP (`packet_encoding: xudp`):**
-              - Включено мультиплексирование UDP-трафика для VLESS Reality / TLS. Голосовые каналы Discord Voice, игровой UDP-трафик и DNS-запросы больше не зависают.
-            * 🇷🇺 **Зеркала загрузки обновлений и подписок:**
-              - Внедрена отказоустойчивая загрузка подписок и обновлений через CDN-зеркала (`ghfast.top`, `ghproxy.net`, `mirror.ghproxy.com`), обеспечивающая стабильную работу на любых провайдерах РФ.
-            * 🚀 **Поддержка xhttp / httpupgrade транспортов:**
-              - Корректная обработка современных типов прокси-серверов в подписках.
-            * 🚀 **Монитор скорости в реальном времени (Live Speedometer):**
-              - В центральный круг подключения встроен аккуратный цифровой спидометр (`↓ Скачивание` / `↑ Отдача` в KB/s и MB/s).
-            * 🩺 **Кнопка экспресс-диагностики «🩺 Тест сети»:**
-              - Быстрая проверка шлюза `HTTP 204 No Content` через туннель с замером реального пинга в миллисекундах.
-            * 🔪 **Встроенный оптимизатор Windows (Copilot & AI Bloat Killer):**
-              - Блокировка скрытого автозапуска Microsoft Copilot для разгрузки ОЗУ и процессора.
-
-            ---
+            > Внешние подписки могут менять формат и доступность. Совместимость конкретных узлов зависит от их протокола и параметров; автоматическая сборка не заменяет проверку живого VPN-подключения на Windows.
 
             ### 📦 Скачать:
-            * 📥 **Установщик (Installer):** [BunkerVPN-Windows-v${{ steps.version.outputs.version }}-Setup.exe](https://github.com/ANT1VEN0M/BunkerVPN-Windows/releases/download/v${{ steps.version.outputs.version }}/BunkerVPN-Windows-v${{ steps.version.outputs.version }}-Setup.exe)
-            * 🧰 **Портативная версия (Portable ZIP):** [BunkerVPN-Windows-v${{ steps.version.outputs.version }}-Portable.zip](https://github.com/ANT1VEN0M/BunkerVPN-Windows/releases/download/v${{ steps.version.outputs.version }}/BunkerVPN-Windows-v${{ steps.version.outputs.version }}-Portable.zip)
+            * 📥 **Установщик:** [BunkerVPN-Windows-v${{ steps.version.outputs.version }}-Setup.exe](https://github.com/ANT1VEN0M/BunkerVPN-Windows/releases/download/v${{ steps.version.outputs.version }}/BunkerVPN-Windows-v${{ steps.version.outputs.version }}-Setup.exe)
+            * 🧰 **Portable ZIP:** [BunkerVPN-Windows-v${{ steps.version.outputs.version }}-Portable.zip](https://github.com/ANT1VEN0M/BunkerVPN-Windows/releases/download/v${{ steps.version.outputs.version }}/BunkerVPN-Windows-v${{ steps.version.outputs.version }}-Portable.zip)
           files: |
             dist/*-Setup.exe
             dist/*-Portable.zip
