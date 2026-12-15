@@ -2,6 +2,8 @@ using System;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
+using System.Text.Json;
+using System.Text;
 using System.Web;
 
 namespace BunkerVPN.Models
@@ -121,8 +123,26 @@ namespace BunkerVPN.Models
                 }
                 else if (rawUri.StartsWith("vmess://", StringComparison.OrdinalIgnoreCase))
                 {
+                    var payload = rawUri.Substring("vmess://".Length).Split('#')[0].Split('?')[0];
+                    payload = payload.Replace('-', '+').Replace('_', '/');
+                    payload += new string('=', (4 - payload.Length % 4) % 4);
+                    var json = Encoding.UTF8.GetString(Convert.FromBase64String(payload));
+                    using var document = JsonDocument.Parse(json);
+                    var root = document.RootElement;
+
                     node.Protocol = "VMess";
-                    node.Name = "VMess Node";
+                    node.Server = root.TryGetProperty("add", out var address) ? address.GetString() ?? "" : "";
+                    var portText = root.TryGetProperty("port", out var portValue) ? portValue.ToString() : "";
+                    if (!int.TryParse(portText, out var port) || port < 1 || port > 65535) return null;
+                    node.Port = port;
+                    node.Name = root.TryGetProperty("ps", out var remark) ? remark.GetString() ?? "VMess Node" : "VMess Node";
+                    node.Sni = root.TryGetProperty("sni", out var sni) ? sni.GetString() ?? "" : "";
+                    if (string.IsNullOrWhiteSpace(node.Server) ||
+                        !root.TryGetProperty("id", out var uuid) ||
+                        string.IsNullOrWhiteSpace(uuid.GetString()))
+                    {
+                        return null;
+                    }
                     return node;
                 }
             }
