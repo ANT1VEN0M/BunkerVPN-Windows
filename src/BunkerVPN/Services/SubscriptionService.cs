@@ -30,7 +30,30 @@ namespace BunkerVPN.Services
             new() { Title = "Турбо-серверы (Минимальный пинг)", Description = "Быстрые сервера с минимальной задержкой для игр и стриминга", Url = "https://cdn.jsdelivr.net/gh/ANT1VEN0M/Bunker-Auto-Engine@main/sub/fast.txt", Icon = "⚡" },
             new() { Title = "🇷🇺 РФ / Банки (Белый список)", Description = "Серверы в белых списках хостингов РФ для обхода глухих блокировок", Url = "https://cdn.jsdelivr.net/gh/ANT1VEN0M/Bunker-Auto-Engine@main/sub/bs.txt", Icon = "🇷🇺" },
             new() { Title = "Cloudflare WARP+ (Порт 880)", Description = "Прямой WireGuard туннель Cloudflare с защитой от ТСПУ", Url = "https://cdn.jsdelivr.net/gh/ANT1VEN0M/Bunker-Auto-Engine@main/sub/warp.txt", Icon = "🚀" },
-            new() { Title = "Завод / Проходная (443 & 53)", Description = "Для работы в строгих корпоративных сетях предприятий", Url = "https://cdn.jsdelivr.net/gh/ANT1VEN0M/Bunker-Auto-Engine@main/sub/factory.txt", Icon = "🏭" }
+            new() { Title = "Завод / Проходная (443 & 53)", Description = "Для работы в строгих корпоративных сетях предприятий", Url = "https://cdn.jsdelivr.net/gh/ANT1VEN0M/Bunker-Auto-Engine@main/sub/factory.txt", Icon = "🏭" },
+
+            // Bunker Cat personal subscription
+            new() { Title = "🐈‍⬛ Бункер Кота · BL/WL MIX", Description = "Личная подборка Бункера Кота: белые и чёрные списки в одном источнике", Url = "https://hub.mos.ru/akelladejavu/bunker/-/raw/main/BLWL_MIX.txt", Icon = "🐈‍⬛" },
+
+            // Community catalog copied from ANT1VEN0M/OnPulse SUBSCRIPTION_CATALOG.md
+            new() { Title = "Кошка жена VPN", Description = "Сообщество · публикатор @halyava_vpnz; автор сервиса отдельно не подтверждён", Url = "https://cat-wife.halyavusvpnus.workers.dev/", Icon = "🐈" },
+            new() { Title = "Халява VPN · Aeryx", Description = "Сообщество · AeryxVPN / @AeryxVPN", Url = "https://halyavavpnz.aeryxvpn.workers.dev", Icon = "🎁" },
+            new() { Title = "PizdukVPN", Description = "Сообщество · PizdukVPN / @pizmod", Url = "https://pizdukmod.github.io/PizdukVPN.Web/", Icon = "🛡️" },
+            new() { Title = "HiddifyCode · allhiddifyvpn", Description = "Сообщество · Remiuc0ff", Url = "https://github.com/Remiuc0ff/vpn-hiddifycode/raw/refs/heads/main/allhiddifyvpn", Icon = "🔐" },
+            new() { Title = "HavenVPN", Description = "Сообщество · s0ulcoil", Url = "https://raw.githubusercontent.com/s0ulcoil/HavenVPN/refs/heads/main/Haven", Icon = "🌐" },
+            new() { Title = "AeryxVPN", Description = "Сообщество · AeryxVPN", Url = "https://pozor.bond/sub/aeryxvpn", Icon = "⚡" },
+            new() { Title = "HiddifyCode · sigridforum", Description = "Сообщество · Remiuc0ff", Url = "https://github.com/Remiuc0ff/vpn-hiddifycode/raw/refs/heads/main/sigridforum", Icon = "🔐" },
+            new() { Title = "Libre Configs · minis", Description = "Сообщество · Fakeonomics", Url = "https://raw.githubusercontent.com/Fakeonomics/libre-configs/gh-pages/special/minis", Icon = "📦" },
+            new() { Title = "RKP · bl", Description = "Сообщество · RKP / sub-roskompozor", Url = "https://hub.mos.ru/rkp/sub-roskompozor/raw/main/bl", Icon = "📋" },
+            new() { Title = "HappCluchi VPN", Description = "Сообщество · HappCluchi (авторство не подтверждено)", Url = "https://freevpn.happcluchi.workers.dev", Icon = "🌍" },
+            new() { Title = "RKP · wl", Description = "Сообщество · RKP / sub-roskompozor", Url = "https://hub.mos.ru/rkp/sub-roskompozor/raw/main/wl", Icon = "📋" },
+            new() { Title = "Vsem", Description = "Сообщество · короткая ссылка; первоисточник не подтверждён", Url = "https://clck.ru/3VbV3Z#Vsem", Icon = "🔗" },
+            new() { Title = "VlessForU · working configs", Description = "Сообщество · VlessForU", Url = "https://sub.vlessfo.ru/vlessforu/working_configs.txt", Icon = "🧩" },
+            new() { Title = "Gidroksi · black-list", Description = "Сообщество · Gidroksi", Url = "https://gidroksi.fun/black-list", Icon = "⚫" },
+            new() { Title = "Gidroksi · free", Description = "Сообщество · Gidroksi", Url = "https://gidroksi.fun/free", Icon = "🆓" },
+            new() { Title = "SafeVPN", Description = "Сообщество · SafeVPN (авторство указано публикатором @halyava_vpnz)", Url = "https://sub.safecdn.eu.cc/sub", Icon = "🛡️" },
+            new() { Title = "VPN · clck.ly", Description = "Сообщество · короткая ссылка; автор не указан", Url = "https://clck.ly/3WnEfT", Icon = "🔗" },
+            new() { Title = "OWPN Key", Description = "Сообщество · автор не указан", Url = "https://owpn-key.duckdns.org/sub/6d55ba5cefd846d19b3b5f94d59a2f3b1eb2e02110da427b", Icon = "🔑" }
         };
 
         private static readonly string CachePath = Path.Combine(
