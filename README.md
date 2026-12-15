@@ -9,9 +9,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ANT1VEN0M/BunkerVPN-Windows/releases/latest"><img src="https://img.shields.io/github/v/release/ANT1VEN0M/BunkerVPN-Windows?color=00E676&label=%D0%A0%D0%B5%D0%BB%D0%B8%D0%B7_v1.0.18" alt="Release" /></a>
+  <a href="https://github.com/ANT1VEN0M/BunkerVPN-Windows/releases/latest"><img src="https://img.shields.io/github/v/release/ANT1VEN0M/BunkerVPN-Windows?color=00E676&label=%D0%A0%D0%B5%D0%BB%D0%B8%D0%B7_v1.0.19" alt="Release" /></a>
   <img src="https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011%20(x64)-00E5FF" alt="Windows" />
-  <img src="https://img.shields.io/badge/.NET-8.0%20WPF-7C4DFF" alt=".NET 8" />
+  <img src="https://img.shields.io/badge/.NET-8.0%20WPF-FF8A00" alt=".NET 8" />
   <img src="https://img.shields.io/badge/Core-sing--box%201.11.4-00E676" alt="Sing-box" />
   <a href="https://finance.ozon.ru/apps/sbp/ozonbankpay/01a1daa7-59df-7009-9fee-796763044ce6"><img src="https://img.shields.io/badge/💖_Донат-Озон_Банк_СБП-FF0055?style=flat-square&logo=heart&logoColor=white" alt="Донат по СБП" /></a>
   <a href="https://t.me/BUNKER_K0TA"><img src="https://img.shields.io/badge/💬_Чат-BUNKER__K0TA-7C3AED?style=flat-square&logo=telegram&logoColor=white" alt="Telegram Chat" /></a>
@@ -19,7 +19,9 @@
 
 ---
 
-## ⚡ Главные возможности (Версия v1.0.18)
+## ⚡ Главные возможности (Версия v1.0.19)
+
+* 📚 **Каталог подписок:** 27 источников — 8 базовых Bunker Auto Engine, 18 общественных из OnPulse и личная подписка Бункера Кота BL/WL MIX из MosHub.
 
 * 📺 **Выделенный каталог «YouTube 4K Ultra»:**
   * Предустановленная подписка с маршрутами, оптимизированными для видеосервисов. Реальное качество и доступность 4K/2K зависят от узла, маршрута и провайдера.
@@ -53,18 +55,18 @@
 
 ---
 
-## 📦 Скачать BunkerVPN v1.0.18
+## 📦 Скачать BunkerVPN v1.0.19
 
 | Тип загрузки | Прямая ссылка (GitHub) | Зеркало для РФ (без VPN) | Описание |
 | :--- | :---: | :---: | :--- |
-| 📥 **Установщик (Setup.exe)** | [**Скачать Setup v1.0.18**](https://github.com/ANT1VEN0M/BunkerVPN-Windows/releases/download/v1.0.18/BunkerVPN-Windows-v1.0.18-Setup.exe) | [**Зеркало РФ (Setup)**](https://ghfast.top/https://github.com/ANT1VEN0M/BunkerVPN-Windows/releases/download/v1.0.18/BunkerVPN-Windows-v1.0.18-Setup.exe) | Рекомендуется. Устанавливает программу, создаёт ярлыки на рабочем столе и автозапуск. |
-| 🧰 **Портативная версия (ZIP)** | [**Скачать Portable v1.0.18**](https://github.com/ANT1VEN0M/BunkerVPN-Windows/releases/download/v1.0.18/BunkerVPN-Windows-v1.0.18-Portable.zip) | [**Зеркало РФ (Portable)**](https://ghfast.top/https://github.com/ANT1VEN0M/BunkerVPN-Windows/releases/download/v1.0.18/BunkerVPN-Windows-v1.0.18-Portable.zip) | Не требует установки. Распакуйте архив в любую папку и запустите `BunkerVPN.exe`. |
+| 📥 **Установщик (Setup.exe)** | [**Скачать Setup v1.0.19**](https://github.com/ANT1VEN0M/BunkerVPN-Windows/releases/download/v1.0.19/BunkerVPN-Windows-v1.0.19-Setup.exe) | [**Зеркало РФ (Setup)**](https://ghfast.top/https://github.com/ANT1VEN0M/BunkerVPN-Windows/releases/download/v1.0.19/BunkerVPN-Windows-v1.0.19-Setup.exe) | Рекомендуется. Устанавливает программу, создаёт ярлыки на рабочем столе и автозапуск. |
+| 🧰 **Портативная версия (ZIP)** | [**Скачать Portable v1.0.19**](https://github.com/ANT1VEN0M/BunkerVPN-Windows/releases/download/v1.0.19/BunkerVPN-Windows-v1.0.19-Portable.zip) | [**Зеркало РФ (Portable)**](https://ghfast.top/https://github.com/ANT1VEN0M/BunkerVPN-Windows/releases/download/v1.0.19/BunkerVPN-Windows-v1.0.19-Portable.zip) | Не требует установки. Распакуйте архив в любую папку и запустите `BunkerVPN.exe`. |
 
 ---
 
 ## 🚀 Быстрый старт
 
-1. Скачайте установщик `BunkerVPN-Windows-v1.0.18-Setup.exe` (или распакуйте Portable ZIP).
+1. Скачайте установщик `BunkerVPN-Windows-v1.0.19-Setup.exe` (или распакуйте Portable ZIP).
 2. Запустите приложение (при запросе UAC разрешите запуск от имени администратора для работы драйвера WinTUN).
 3. Нажмите большую оранжевую кнопку **«ПОДКЛЮЧИТЬ»**.
 4. Проверьте задержку серверов на вкладке **«Серверы»** или нажмите **«📶 По пингу»** для автосортировки лучших узлов.
