@@ -442,6 +442,84 @@ namespace BunkerVPN.Services
 
                 return outbound;
             }
+            else if (raw.StartsWith("vmess://", StringComparison.OrdinalIgnoreCase))
+            {
+                var payload = raw.Substring("vmess://".Length).Split('#')[0].Split('?')[0];
+                payload = payload.Replace('-', '+').Replace('_', '/');
+                payload += new string('=', (4 - payload.Length % 4) % 4);
+                using var document = JsonDocument.Parse(Encoding.UTF8.GetString(Convert.FromBase64String(payload)));
+                var root = document.RootElement;
+
+                string ReadString(string name, string fallback = "") =>
+                    root.TryGetProperty(name, out var value) ? value.ToString() : fallback;
+
+                var server = ReadString("add");
+                var portText = ReadString("port");
+                var uuid = ReadString("id");
+                if (string.IsNullOrWhiteSpace(server) ||
+                    !int.TryParse(portText, out var port) || port < 1 || port > 65535 ||
+                    string.IsNullOrWhiteSpace(uuid))
+                {
+                    throw new FormatException("Invalid VMess server address, port, or UUID.");
+                }
+
+                outbound["type"] = "vmess";
+                outbound["server"] = server;
+                outbound["server_port"] = port;
+                outbound["uuid"] = uuid;
+                outbound["security"] = ReadString("scy", "auto");
+                if (int.TryParse(ReadString("aid", "0"), out var alterId))
+                    outbound["alter_id"] = alterId;
+
+                var tlsMode = ReadString("tls");
+                if (tlsMode.Equals("tls", StringComparison.OrdinalIgnoreCase) ||
+                    tlsMode.Equals("1", StringComparison.OrdinalIgnoreCase))
+                {
+                    outbound["tls"] = new Dictionary<string, object>
+                    {
+                        ["enabled"] = true,
+                        ["server_name"] = ReadString("sni", ReadString("host", server)),
+                        ["insecure"] = ReadString("allowInsecure") == "1"
+                    };
+                }
+
+                var network = ReadString("net", "tcp").ToLowerInvariant();
+                var path = ReadString("path", "/");
+                var host = ReadString("host", server);
+                if (network == "ws")
+                {
+                    outbound["transport"] = new Dictionary<string, object>
+                    {
+                        ["type"] = "ws",
+                        ["path"] = path,
+                        ["headers"] = new Dictionary<string, string> { ["Host"] = host }
+                    };
+                }
+                else if (network == "grpc")
+                {
+                    outbound["transport"] = new Dictionary<string, object>
+                    {
+                        ["type"] = "grpc",
+                        ["service_name"] = path.Trim('/')
+                    };
+                }
+                else if (network == "httpupgrade")
+                {
+                    outbound["transport"] = new Dictionary<string, object>
+                    {
+                        ["type"] = "httpupgrade",
+                        ["host"] = host,
+                        ["path"] = path
+                    };
+                }
+                else if (network != "tcp" && network != "none")
+                {
+                    throw new NotSupportedException($"Unsupported VMess transport: ${network}");
+                }
+
+                return outbound;
+            }
+
             else if (raw.StartsWith("trojan://", StringComparison.OrdinalIgnoreCase))
             {
                 outbound["type"] = "trojan";
@@ -481,12 +559,8 @@ namespace BunkerVPN.Services
                 return outbound;
             }
 
-            // Fallback: direct
-            return new Dictionary<string, object>
-            {
-                ["type"] = "direct",
-                ["tag"] = "proxy"
-            };
+            // Never silently turn an unsupported proxy into direct traffic.
+            throw new NotSupportedException($"Unsupported proxy URI scheme for server '{node.Name}'.");
         }
     }
 }
