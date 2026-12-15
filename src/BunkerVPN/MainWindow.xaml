@@ -571,7 +571,7 @@
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
 
-                        <TextBlock Grid.Row="0" Text="Официальные подписки Бункера Кота"
+                        <TextBlock Grid.Row="0" Text="Подписки Бункера Кота и каталог сообщества"
                                    Foreground="{StaticResource TextPrimaryBrush}"
                                    FontWeight="Bold" FontSize="16" Margin="0,0,0,14" />
 
