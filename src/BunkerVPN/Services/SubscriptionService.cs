@@ -94,6 +94,24 @@ namespace BunkerVPN.Services
                         }
                     }
 
+                    // Remove exact duplicate subscription entries without merging different
+                    // credentials or server options that may share the same endpoint.
+                    var uniqueNodes = new List<ServerNode>();
+                    var seenUris = new HashSet<string>(StringComparer.Ordinal);
+                    foreach (var node in nodes)
+                    {
+                        var key = string.IsNullOrWhiteSpace(node.RawUri)
+                            ? $"{node.Protocol}|{node.Server}|{node.Port}|{node.Sni}|{node.Name}"
+                            : node.RawUri.Trim();
+
+                        if (seenUris.Add(key))
+                        {
+                            uniqueNodes.Add(node);
+                        }
+                    }
+
+                    nodes = uniqueNodes;
+
                     if (nodes.Count > 0)
                     {
                         SaveCache(nodes);

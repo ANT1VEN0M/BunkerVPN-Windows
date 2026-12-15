@@ -67,10 +67,10 @@ namespace BunkerVPN.Models
         {
             "VLESS" => "#00E5FF",
             "WIREGUARD" or "WARP" => "#FF6D00",
-            "MASQUE" => "#D500F9",
+            "MASQUE" => "#FFB300",
             "TROJAN" => "#00E676",
             "HY2" or "HYSTERIA2" => "#FFD600",
-            _ => "#7C4DFF"
+            _ => "#8B949E"
         };
 
         public static ServerNode? FromUri(string rawUri)
