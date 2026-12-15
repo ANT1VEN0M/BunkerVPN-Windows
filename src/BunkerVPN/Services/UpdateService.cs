@@ -126,10 +126,17 @@ namespace BunkerVPN.Services
                 throw new InvalidDataException("Отсутствуют корректные данные проверки целостности установщика.");
             }
 
-            var tempSetup = Path.Combine(Path.GetTempPath(), "BunkerVPN_Setup_Update.exe");
+            if (!Uri.TryCreate(downloadUrl, UriKind.Absolute, out var parsedUrl) ||
+                parsedUrl.Scheme != Uri.UriSchemeHttps)
+            {
+                throw new InvalidDataException("Ссылка на обновление должна использовать HTTPS.");
+            }
+
+            // A unique file prevents two update attempts from overwriting each other's installer.
+            var tempSetup = Path.Combine(Path.GetTempPath(), $"BunkerVPN_Setup_Update_{Guid.NewGuid():N}.exe");
 
             var candidateMirrors = new List<string>();
-            if (downloadUrl.StartsWith("https://github.com", StringComparison.OrdinalIgnoreCase))
+            if (parsedUrl.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase))
             {
                 candidateMirrors.Add($"https://ghfast.top/{downloadUrl}");
                 candidateMirrors.Add($"https://ghproxy.net/{downloadUrl}");
@@ -145,31 +152,37 @@ namespace BunkerVPN.Services
                     using var resp = await DownloadClient.GetAsync(targetUrl, HttpCompletionOption.ResponseHeadersRead);
                     resp.EnsureSuccessStatusCode();
 
-                    var totalBytes = resp.Content.Headers.ContentLength ?? -1L;
-                    using var stream = await resp.Content.ReadAsStreamAsync();
-                    using var fs = new FileStream(tempSetup, FileMode.Create, FileAccess.Write, FileShare.None);
-
-                    var buffer = new byte[81920];
-                    long totalRead = 0;
-                    int read;
-                    while ((read = await stream.ReadAsync(buffer, 0, buffer.Length)) > 0)
+                    var contentLength = resp.Content.Headers.ContentLength;
+                    if (contentLength.HasValue && contentLength.Value != expectedSize)
                     {
-                        await fs.WriteAsync(buffer, 0, read);
-                        totalRead += read;
-                        if (totalBytes > 0 && progress != null)
-                        {
-                            var pct = (int)((totalRead * 100) / totalBytes);
-                            progress.Report(pct);
-                        }
+                        throw new InvalidDataException($"Размер установщика не совпадает: ожидалось {expectedSize}, сервер сообщил {contentLength.Value} байт.");
                     }
 
-                    await fs.FlushAsync();
-                    fs.Close();
-
-                    var actualSize = new FileInfo(tempSetup).Length;
-                    if (actualSize != expectedSize)
+                    using var stream = await resp.Content.ReadAsStreamAsync();
+                    using (var fs = new FileStream(tempSetup, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                     {
-                        throw new InvalidDataException($"Размер установщика не совпадает: ожидалось {expectedSize}, получено {actualSize} байт.");
+                        var buffer = new byte[81920];
+                        long totalRead = 0;
+                        int read;
+                        while ((read = await stream.ReadAsync(buffer, 0, buffer.Length)) > 0)
+                        {
+                            totalRead += read;
+                            if (totalRead > expectedSize)
+                            {
+                                throw new InvalidDataException("Размер загружаемого установщика превышает ожидаемый. Загрузка остановлена.");
+                            }
+
+                            await fs.WriteAsync(buffer, 0, read);
+                            var pct = (int)Math.Min(100L, (totalRead * 100L) / expectedSize);
+                            progress?.Report(pct);
+                        }
+
+                        await fs.FlushAsync();
+
+                        if (totalRead != expectedSize)
+                        {
+                            throw new InvalidDataException($"Размер установщика не совпадает: ожидалось {expectedSize}, получено {totalRead} байт.");
+                        }
                     }
 
                     using var hashStream = File.OpenRead(tempSetup);
@@ -180,6 +193,7 @@ namespace BunkerVPN.Services
                         throw new InvalidDataException("SHA-256 установщика не совпадает. Запуск заблокирован.");
                     }
 
+                    progress?.Report(100);
                     return tempSetup;
                 }
                 catch (Exception ex)
