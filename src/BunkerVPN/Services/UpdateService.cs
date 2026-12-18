@@ -42,7 +42,7 @@ namespace BunkerVPN.Services
             }
         }
 
-        public static string CurrentVersion => "1.0.19";
+        public static string CurrentVersion => "1.0.20";
 
         public async Task<UpdateInfo> CheckForUpdatesAsync()
         {
