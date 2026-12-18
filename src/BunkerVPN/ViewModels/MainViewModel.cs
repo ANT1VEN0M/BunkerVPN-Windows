@@ -553,7 +553,10 @@ namespace BunkerVPN.ViewModels
                 string.IsNullOrEmpty(q) ||
                 s.Name.ToLowerInvariant().Contains(q) ||
                 s.Protocol.ToLowerInvariant().Contains(q) ||
-                s.CountryCode.ToLowerInvariant().Contains(q));
+                s.CountryCode.ToLowerInvariant().Contains(q) ||
+                s.Server.ToLowerInvariant().Contains(q) ||
+                s.Sni.ToLowerInvariant().Contains(q) ||
+                s.Port.ToString().Contains(q));
 
             if (Settings.AutoSortByPing)
             {
