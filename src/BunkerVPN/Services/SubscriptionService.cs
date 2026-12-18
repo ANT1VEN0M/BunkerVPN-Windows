@@ -89,19 +89,16 @@ namespace BunkerVPN.Services
                 try
                 {
                     var content = await HttpClient.GetStringAsync(targetUrl);
-                    content = content.Trim();
+                    content = content.Trim().TrimStart('\uFEFF');
 
-                    // If content is Base64, decode it
+                    // If content is Base64, decode it. Accept standard Base64, URL-safe
+                    // Base64, missing padding and line-wrapped subscription payloads.
                     if (!content.Contains("://") && content.Length > 20)
                     {
-                        try
+                        var decoded = TryDecodeBase64(content);
+                        if (!string.IsNullOrWhiteSpace(decoded) && decoded.Contains("://"))
                         {
-                            var bytes = Convert.FromBase64String(content);
-                            content = Encoding.UTF8.GetString(bytes);
-                        }
-                        catch
-                        {
-                            // Not base64, proceed as raw
+                            content = decoded;
                         }
                     }
 
@@ -148,6 +145,28 @@ namespace BunkerVPN.Services
             }
 
             return LoadCache();
+        }
+
+        private static string? TryDecodeBase64(string value)
+        {
+            var cleaned = new StringBuilder(value.Length);
+            foreach (var c in value)
+            {
+                if (char.IsWhiteSpace(c)) continue;
+                cleaned.Append(c == '-' ? '+' : c == '_' ? '/' : c);
+            }
+            if (cleaned.Length == 0) return null;
+
+            var normalized = cleaned.ToString();
+            normalized += new string('=', (4 - normalized.Length % 4) % 4);
+            try
+            {
+                return Encoding.UTF8.GetString(Convert.FromBase64String(normalized));
+            }
+            catch
+            {
+                return null;
+            }
         }
 
         public List<ServerNode> LoadCache()
