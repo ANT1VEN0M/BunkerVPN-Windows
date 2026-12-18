@@ -455,8 +455,11 @@ namespace BunkerVPN.ViewModels
 
         public async Task InitializeAsync()
         {
-            // 1. Load cached servers
-            var cached = _subService.LoadCache();
+            // 1. Load cached servers only for the currently selected source
+            var initialUrl = !string.IsNullOrWhiteSpace(Settings.CustomSubscriptionUrl)
+                ? Settings.CustomSubscriptionUrl
+                : Settings.SelectedFeedUrl;
+            var cached = _subService.LoadCache(initialUrl);
             if (cached.Count > 0)
             {
                 SetServers(cached);
