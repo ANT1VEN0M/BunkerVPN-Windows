@@ -17,6 +17,12 @@ namespace BunkerVPN.Services
         public string Icon { get; set; } = "";
     }
 
+    public sealed class SubscriptionCache
+    {
+        public string Url { get; set; } = "";
+        public List<ServerNode> Nodes { get; set; } = new();
+    }
+
     public class SubscriptionService
     {
         private static readonly HttpClient HttpClient = new() { Timeout = TimeSpan.FromSeconds(25) };
@@ -134,7 +140,7 @@ namespace BunkerVPN.Services
 
                     if (nodes.Count > 0)
                     {
-                        SaveCache(nodes);
+                        SaveCache(url, nodes);
                         return nodes;
                     }
                 }
@@ -144,7 +150,7 @@ namespace BunkerVPN.Services
                 }
             }
 
-            return LoadCache();
+            return LoadCache(url);
         }
 
         private static string? TryDecodeBase64(string value)
@@ -169,15 +175,28 @@ namespace BunkerVPN.Services
             }
         }
 
-        public List<ServerNode> LoadCache()
+        public List<ServerNode> LoadCache(string? sourceUrl = null)
         {
             try
             {
-                if (File.Exists(CachePath))
+                if (!File.Exists(CachePath)) return new List<ServerNode>();
+                var json = File.ReadAllText(CachePath);
+                using var document = JsonDocument.Parse(json);
+                if (document.RootElement.ValueKind == JsonValueKind.Array)
                 {
-                    var json = File.ReadAllText(CachePath);
+                    // Legacy cache has no source URL; do not risk showing another feed's nodes.
+                    if (!string.IsNullOrWhiteSpace(sourceUrl)) return new List<ServerNode>();
                     return JsonSerializer.Deserialize<List<ServerNode>>(json) ?? new List<ServerNode>();
                 }
+
+                var cache = JsonSerializer.Deserialize<SubscriptionCache>(json);
+                if (cache?.Nodes == null) return new List<ServerNode>();
+                if (!string.IsNullOrWhiteSpace(sourceUrl) &&
+                    !string.Equals(cache.Url, sourceUrl, StringComparison.OrdinalIgnoreCase))
+                {
+                    return new List<ServerNode>();
+                }
+                return cache.Nodes;
             }
             catch
             {
@@ -186,7 +205,7 @@ namespace BunkerVPN.Services
             return new List<ServerNode>();
         }
 
-        public void SaveCache(List<ServerNode> nodes)
+        public void SaveCache(string sourceUrl, List<ServerNode> nodes)
         {
             try
             {
@@ -195,7 +214,8 @@ namespace BunkerVPN.Services
                 {
                     Directory.CreateDirectory(dir);
                 }
-                var json = JsonSerializer.Serialize(nodes, new JsonSerializerOptions { WriteIndented = true });
+                var cache = new SubscriptionCache { Url = sourceUrl, Nodes = nodes };
+                var json = JsonSerializer.Serialize(cache, new JsonSerializerOptions { WriteIndented = true });
                 File.WriteAllText(CachePath, json);
             }
             catch
