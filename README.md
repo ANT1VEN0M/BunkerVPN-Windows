@@ -87,12 +87,12 @@
 
 ---
 
-- 🚀 **OnPulse (Android v0.6.4):** [отдельный VPN-клиент на Xray](https://github.com/ANT1VEN0M/OnPulse) — [APK](https://github.com/ANT1VEN0M/OnPulse/releases/download/v0.6.4/OnPulse.apk).
+- 🚀 **OnPulse (Android v0.6.5):** [отдельный VPN-клиент на Xray](https://github.com/ANT1VEN0M/OnPulse) — [APK](https://github.com/ANT1VEN0M/OnPulse/releases/download/v0.6.5/OnPulse.apk).
 ## 👑 Сообщество Бункера Кота
 
 - 💬 **Чат сообщества:** [@BUNKER_K0TA](https://t.me/BUNKER_K0TA)
 - 👑 **Создатель:** [@k0tlux](https://t.me/k0tlux)
-- 🤖 **Android-клиент (v1.4.10):** [BunkerVPN для Android](https://github.com/ANT1VEN0M/BunkerVPN)
-- 📡 **Сетевой монитор:** [Bunker URL Test v1.1.7 Universal](https://github.com/ANT1VEN0M/Bunker-Url-Test)
+- 🤖 **Android-клиент (v1.4.15):** [BunkerVPN для Android](https://github.com/ANT1VEN0M/BunkerVPN)
+- 📡 **Сетевой монитор:** [Bunker URL Test v1.1.9 Universal](https://github.com/ANT1VEN0M/Bunker-Url-Test)
 - 🌐 **Официальный веб-портал:** [Bunker Auto-Engine](https://ant1ven0m.github.io/Bunker-Auto-Engine/)
 - 🔌 **Telegram-плагины:** [Bunker Neon Loader & Chat Translator](https://github.com/ANT1VEN0M/Bunker-Auto-Engine/tree/main/plugins)
