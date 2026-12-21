@@ -39,85 +39,101 @@ namespace BunkerVPN.Services
 
             var configJson = ConfigGenerator.GenerateSingBoxConfig(node, settings);
             var configPath = Path.Combine(Path.GetTempPath(), $"bunker_singbox_{Guid.NewGuid():N}.json");
-            await File.WriteAllTextAsync(configPath, configJson);
 
             LogReceived?.Invoke($"[+] [PC v{UpdateService.CurrentVersion}] Starting core with server: {node.Name} ({node.Protocol}) in {settings.VpnMode} mode...");
 
-            var psi = new ProcessStartInfo
-            {
-                FileName = coreExe,
-                Arguments = $"run -c \"{configPath}\"",
-                WorkingDirectory = Path.GetDirectoryName(coreExe),
-                UseShellExecute = false,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                CreateNoWindow = true
-            };
-            psi.EnvironmentVariables["ENABLE_DEPRECATED_TUN_ADDRESS_FIELDS"] = "true";
-            psi.EnvironmentVariables["ENABLE_DEPRECATED_SPECIAL_OUTBOUNDS"] = "true";
-            psi.EnvironmentVariables["ENABLE_DEPRECATED_GEOIP"] = "true";
-            psi.EnvironmentVariables["ENABLE_DEPRECATED_GEOSITE"] = "true";
-            psi.EnvironmentVariables["ENABLE_LEGACY_TUN_ADDRESS_FIELDS"] = "1";
-            psi.EnvironmentVariables["ENABLE_LEGACY_SPECIAL_OUTBOUNDS"] = "1";
-            psi.EnvironmentVariables["ENABLE_LEGACY_GEOIP"] = "1";
-            psi.EnvironmentVariables["ENABLE_LEGACY_GEOSITE"] = "1";
-
+            Process? process = null;
             try
             {
-                _coreProcess = new Process { StartInfo = psi, EnableRaisingEvents = true };
+                await File.WriteAllTextAsync(configPath, configJson);
 
-                _coreProcess.OutputDataReceived += (s, e) =>
+                var psi = new ProcessStartInfo
+                {
+                    FileName = coreExe,
+                    Arguments = $"run -c \"{configPath}\"",
+                    WorkingDirectory = Path.GetDirectoryName(coreExe),
+                    UseShellExecute = false,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    CreateNoWindow = true
+                };
+                psi.EnvironmentVariables["ENABLE_DEPRECATED_TUN_ADDRESS_FIELDS"] = "true";
+                psi.EnvironmentVariables["ENABLE_DEPRECATED_SPECIAL_OUTBOUNDS"] = "true";
+                psi.EnvironmentVariables["ENABLE_DEPRECATED_GEOIP"] = "true";
+                psi.EnvironmentVariables["ENABLE_DEPRECATED_GEOSITE"] = "true";
+                psi.EnvironmentVariables["ENABLE_LEGACY_TUN_ADDRESS_FIELDS"] = "1";
+                psi.EnvironmentVariables["ENABLE_LEGACY_SPECIAL_OUTBOUNDS"] = "1";
+                psi.EnvironmentVariables["ENABLE_LEGACY_GEOIP"] = "1";
+                psi.EnvironmentVariables["ENABLE_LEGACY_GEOSITE"] = "1";
+
+                process = new Process { StartInfo = psi, EnableRaisingEvents = true };
+                _coreProcess = process;
+
+                process.OutputDataReceived += (s, e) =>
                 {
                     if (!string.IsNullOrEmpty(e.Data)) LogReceived?.Invoke(e.Data);
                 };
-                _coreProcess.ErrorDataReceived += (s, e) =>
+                process.ErrorDataReceived += (s, e) =>
                 {
                     if (!string.IsNullOrEmpty(e.Data)) LogReceived?.Invoke(e.Data);
                 };
-                _coreProcess.Exited += (s, e) =>
+                process.Exited += (s, e) =>
                 {
                     LogReceived?.Invoke("[-] sing-box core process exited.");
                     CoreExited?.Invoke();
                 };
 
-                var started = _coreProcess.Start();
-                if (started)
+                var started = process.Start();
+                if (!started)
                 {
-                    var process = _coreProcess;
-                    process.BeginOutputReadLine();
-                    process.BeginErrorReadLine();
-
-                    // Process.Start only confirms that Windows created the process.
-                    // Give sing-box time to parse the config and initialize its listeners.
-                    await Task.Delay(800);
-                    if (process.HasExited)
-                    {
-                        LogReceived?.Invoke($"[-] sing-box exited during startup (code {process.ExitCode}).");
-                        process.Dispose();
-                        if (ReferenceEquals(_coreProcess, process)) _coreProcess = null;
-                        return false;
-                    }
-
-                    // sing-box has loaded the config; it no longer needs the temporary file.
-                    try { File.Delete(configPath); } catch { }
-
-                    // If System Proxy mode, enable Windows proxy only after core startup is confirmed.
-                    if (settings.VpnMode.Equals("SystemProxy", StringComparison.OrdinalIgnoreCase))
-                    {
-                        SystemProxyManager.SetSystemProxy("127.0.0.1", 2080);
-                        LogReceived?.Invoke("[+] System Proxy configured to 127.0.0.1:2080");
-                    }
-
-                    return true;
+                    process.Dispose();
+                    if (ReferenceEquals(_coreProcess, process)) _coreProcess = null;
+                    return false;
                 }
+
+                process.BeginOutputReadLine();
+                process.BeginErrorReadLine();
+
+                // Process.Start only confirms that Windows created the process.
+                // Give sing-box time to parse the config and initialize its listeners.
+                await Task.Delay(800);
+                if (process.HasExited)
+                {
+                    LogReceived?.Invoke($"[-] sing-box exited during startup (code {process.ExitCode}).");
+                    process.Dispose();
+                    if (ReferenceEquals(_coreProcess, process)) _coreProcess = null;
+                    return false;
+                }
+
+                // If System Proxy mode, enable Windows proxy only after core startup is confirmed.
+                if (settings.VpnMode.Equals("SystemProxy", StringComparison.OrdinalIgnoreCase))
+                {
+                    SystemProxyManager.SetSystemProxy("127.0.0.1", 2080);
+                    LogReceived?.Invoke("[+] System Proxy configured to 127.0.0.1:2080");
+                }
+
+                return true;
             }
             catch (Exception ex)
             {
                 LogReceived?.Invoke($"[-] Failed to start core process: {ex.Message}");
+                if (process != null)
+                {
+                    try
+                    {
+                        if (process.HasExited == false) process.Kill(entireProcessTree: true);
+                    }
+                    catch
+                    {
+                        // Ignore cleanup errors for a partially started process.
+                    }
+                    try { process.Dispose(); } catch { }
+                    if (ReferenceEquals(_coreProcess, process)) _coreProcess = null;
+                }
             }
             finally
             {
-                // Remove credentials from the temporary config on every failed-start path.
+                // Remove credentials from the temporary config on every path.
                 try { if (File.Exists(configPath)) File.Delete(configPath); } catch { }
             }
 

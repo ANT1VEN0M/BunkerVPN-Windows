@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
+using System.Text;
 using System.Text.Json;
 using System.Security.Cryptography;
 using System.Threading.Tasks;
@@ -42,7 +43,31 @@ namespace BunkerVPN.Services
             }
         }
 
-        public static string CurrentVersion => "1.0.20";
+        public static string CurrentVersion => "1.0.21";
+
+        private static async Task<string> GetStringWithLimitAsync(string url, int maxBytes = 1024 * 1024)
+        {
+            using var response = await HttpClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
+            response.EnsureSuccessStatusCode();
+            var contentLength = response.Content.Headers.ContentLength;
+            if (contentLength.HasValue && contentLength.Value > maxBytes)
+            {
+                throw new InvalidDataException("Response exceeds the size limit.");
+            }
+            using var stream = await response.Content.ReadAsStreamAsync();
+            using var output = new MemoryStream();
+            var buffer = new byte[16 * 1024];
+            int read;
+            while ((read = await stream.ReadAsync(buffer, 0, buffer.Length)) > 0)
+            {
+                if (output.Length + read > maxBytes)
+                {
+                    throw new InvalidDataException("Response exceeds the size limit.");
+                }
+                output.Write(buffer, 0, read);
+            }
+            return Encoding.UTF8.GetString(output.ToArray());
+        }
 
         public async Task<UpdateInfo> CheckForUpdatesAsync()
         {
@@ -59,7 +84,7 @@ namespace BunkerVPN.Services
             {
                 try
                 {
-                    var json = await HttpClient.GetStringAsync(url);
+                    var json = await GetStringWithLimitAsync(url);
                     using var doc = JsonDocument.Parse(json);
                     var root = doc.RootElement;
 

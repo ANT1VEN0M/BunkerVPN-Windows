@@ -21,11 +21,30 @@ namespace BunkerVPN.Models
         public string PrimaryDns { get; set; } = "1.1.1.1";
         public string SecondaryDns { get; set; } = "77.88.8.8";
 
+        private const string LegacyBunkerFeedUrl = "https://hub.mos.ru/akelladejavu/bunker/-/raw/main/BLWL_MIX.txt";
+        private const string BunkerFeedUrl = "https://hub.mos.ru/akelladejavu/bunker-premium/-/raw/main/pass_b64.txt";
+
         private static readonly string SettingsPath = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
             "BunkerVPN",
             "settings.json"
         );
+
+        private bool MigrateLegacyFeedUrls()
+        {
+            var changed = false;
+            if (string.Equals(SelectedFeedUrl?.Trim(), LegacyBunkerFeedUrl, StringComparison.OrdinalIgnoreCase))
+            {
+                SelectedFeedUrl = BunkerFeedUrl;
+                changed = true;
+            }
+            if (string.Equals(CustomSubscriptionUrl?.Trim(), LegacyBunkerFeedUrl, StringComparison.OrdinalIgnoreCase))
+            {
+                CustomSubscriptionUrl = BunkerFeedUrl;
+                changed = true;
+            }
+            return changed;
+        }
 
         public static AppSettings Load()
         {
@@ -34,7 +53,12 @@ namespace BunkerVPN.Models
                 if (File.Exists(SettingsPath))
                 {
                     var json = File.ReadAllText(SettingsPath);
-                    return JsonSerializer.Deserialize<AppSettings>(json) ?? new AppSettings();
+                    var settings = JsonSerializer.Deserialize<AppSettings>(json) ?? new AppSettings();
+                    if (settings.MigrateLegacyFeedUrls())
+                    {
+                        settings.Save();
+                    }
+                    return settings;
                 }
             }
             catch
@@ -55,7 +79,9 @@ namespace BunkerVPN.Models
                 }
 
                 var json = JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true });
-                File.WriteAllText(SettingsPath, json);
+                var tempPath = SettingsPath + ".tmp";
+                File.WriteAllText(tempPath, json);
+                File.Move(tempPath, SettingsPath, overwrite: true);
             }
             catch
             {

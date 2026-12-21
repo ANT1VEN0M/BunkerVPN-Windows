@@ -27,7 +27,7 @@
     </Window.DataContext>
 
     <!-- Outer Glow & Window Border -->
-    <Border Background="{StaticResource BgDarkBrush}"
+    <Border Background="{StaticResource BgGradientBrush}"
             BorderBrush="{StaticResource BorderBrush}"
             BorderThickness="1"
             CornerRadius="14">
@@ -44,7 +44,7 @@
             <!-- ============================================================================== -->
             <!-- 🐾 TITLE BAR -->
             <!-- ============================================================================== -->
-            <Border Grid.Row="0" Background="{StaticResource SurfaceBrush}"
+            <Border Grid.Row="0" Background="{StaticResource SurfaceGradientBrush}"
                     CornerRadius="13,13,0,0"
                     BorderBrush="{StaticResource BorderBrush}"
                     BorderThickness="0,0,0,1"
@@ -73,16 +73,16 @@
                     <!-- Window Controls -->
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button Click="Minimize_Click" Width="36" Height="30" Margin="2,0"
-                                Background="Transparent" BorderThickness="0" Cursor="Hand" ToolTip="Свернуть">
-                            <TextBlock Text="—" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" />
+                                Style="{StaticResource WindowButtonStyle}" ToolTip="Свернуть">
+                            <TextBlock Text="—" FontSize="12" />
                         </Button>
                         <Button x:Name="BtnMaximize" Click="Maximize_Click" Width="36" Height="30" Margin="2,0"
-                                Background="Transparent" BorderThickness="0" Cursor="Hand" ToolTip="Развернуть / Восстановить">
-                            <TextBlock x:Name="TxtMaximizeIcon" Text="🗖" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" />
+                                Style="{StaticResource WindowButtonStyle}" ToolTip="Развернуть / Восстановить">
+                            <TextBlock x:Name="TxtMaximizeIcon" Text="🗖" FontSize="12" />
                         </Button>
                         <Button Click="Close_Click" Width="36" Height="30" Margin="2,0"
-                                Background="Transparent" BorderThickness="0" Cursor="Hand" ToolTip="Закрыть">
-                            <TextBlock Text="✕" Foreground="{StaticResource TextSecondaryBrush}" FontSize="13" />
+                                Style="{StaticResource WindowCloseButtonStyle}" ToolTip="Закрыть">
+                            <TextBlock Text="✕" FontSize="13" />
                         </Button>
                     </StackPanel>
                 </Grid>
@@ -98,7 +98,7 @@
                 </Grid.ColumnDefinitions>
 
                 <!-- Sidebar -->
-                <Border Grid.Column="0" Background="{StaticResource SurfaceBrush}"
+                <Border Grid.Column="0" Background="{StaticResource SurfaceGradientBrush}"
                         BorderBrush="{StaticResource BorderBrush}"
                         BorderThickness="0,0,1,0"
                         CornerRadius="0,0,0,13">
@@ -277,7 +277,7 @@
                         </Border>
 
                         <!-- Services Unblock Status Grid (Android-style) -->
-                        <Border Grid.Row="2" Margin="0,10,0,10" Background="#141923"
+                        <Border Grid.Row="2" Margin="0,10,0,10" Background="{StaticResource CardGradientBrush}"
                                 BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14,12">
                             <StackPanel>
                                 <Grid Margin="0,0,0,10">
@@ -387,7 +387,7 @@
                         </Border>
 
                         <!-- Bottom Selected Server Info -->
-                        <Border Grid.Row="3" Background="{StaticResource SurfaceBrush}"
+                        <Border Grid.Row="3" Background="{StaticResource CardGradientBrush}"
                                 BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
                                 CornerRadius="12" Padding="16,12">
                             <Grid>
@@ -617,7 +617,7 @@
                         </ListView>
 
                         <!-- Custom URL Input -->
-                        <Border Grid.Row="2" Background="{StaticResource SurfaceBrush}"
+                        <Border Grid.Row="2" Background="{StaticResource CardGradientBrush}"
                                 BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
                                 CornerRadius="10" Padding="14" Margin="0,12,0,0">
                             <StackPanel>

@@ -112,7 +112,32 @@ namespace BunkerVPN.Models
                 else if (rawUri.StartsWith("ss://", StringComparison.OrdinalIgnoreCase))
                 {
                     node.Protocol = "Shadowsocks";
-                    ExtractHostPortName(rawUri, node);
+                    if (rawUri.Contains('@'))
+                    {
+                        ExtractHostPortName(rawUri, node);
+                    }
+                    else
+                    {
+                        // Legacy format: ss://base64(method:password@host:port)#name
+                        var hashIdx = rawUri.IndexOf('#');
+                        if (hashIdx >= 0)
+                        {
+                            node.Name = HttpUtility.UrlDecode(rawUri[(hashIdx + 1)..]);
+                        }
+                        var body = rawUri["ss://".Length..];
+                        var endIdx = body.IndexOfAny(new[] { '?', '#' });
+                        if (endIdx >= 0) body = body[..endIdx];
+                        body = body.Replace('-', '+').Replace('_', '/');
+                        body += new string('=', (4 - body.Length % 4) % 4);
+                        var decoded = Encoding.UTF8.GetString(Convert.FromBase64String(body));
+                        var atIdx = decoded.LastIndexOf('@');
+                        if (atIdx >= 0)
+                        {
+                            ParseHostPort(decoded[(atIdx + 1)..], node);
+                        }
+                        ExtractCountryFromName(node);
+                    }
+                    if (string.IsNullOrWhiteSpace(node.Server)) return null;
                     return node;
                 }
                 else if (rawUri.StartsWith("hy2://", StringComparison.OrdinalIgnoreCase) || rawUri.StartsWith("hysteria2://", StringComparison.OrdinalIgnoreCase))
@@ -169,20 +194,7 @@ namespace BunkerVPN.Models
                 var rest = uri[(atIdx + 1)..];
                 var qIdx = rest.IndexOfAny(new[] { '?', '#' });
                 var hostPort = qIdx >= 0 ? rest[..qIdx] : rest;
-
-                var colonIdx = hostPort.LastIndexOf(':');
-                if (colonIdx >= 0)
-                {
-                    node.Server = hostPort[..colonIdx];
-                    if (int.TryParse(hostPort[(colonIdx + 1)..], out int port))
-                    {
-                        node.Port = port;
-                    }
-                }
-                else
-                {
-                    node.Server = hostPort;
-                }
+                ParseHostPort(hostPort, node);
             }
 
             var qMarkIdx = uri.IndexOf('?');
@@ -194,6 +206,48 @@ namespace BunkerVPN.Models
                 node.Sni = query["sni"] ?? "";
             }
 
+            ExtractCountryFromName(node);
+        }
+
+        private static void ParseHostPort(string hostPort, ServerNode node)
+        {
+            hostPort = hostPort.Trim().TrimEnd('/');
+            if (string.IsNullOrWhiteSpace(hostPort)) return;
+
+            if (hostPort.StartsWith('['))
+            {
+                // IPv6 literal: [2001:db8::1]:443
+                var closeIdx = hostPort.IndexOf(']');
+                if (closeIdx > 0)
+                {
+                    node.Server = hostPort[1..closeIdx];
+                    var portPart = hostPort[(closeIdx + 1)..];
+                    if (portPart.StartsWith(':') && int.TryParse(portPart[1..], out int ipv6Port))
+                    {
+                        node.Port = ipv6Port;
+                    }
+                    return;
+                }
+            }
+
+            var colonIdx = hostPort.LastIndexOf(':');
+            if (colonIdx >= 0 && hostPort.IndexOf(':') == colonIdx)
+            {
+                node.Server = hostPort[..colonIdx];
+                if (int.TryParse(hostPort[(colonIdx + 1)..], out int port))
+                {
+                    node.Port = port;
+                }
+            }
+            else
+            {
+                // No port, or unbracketed IPv6 address.
+                node.Server = hostPort;
+            }
+        }
+
+        private static void ExtractCountryFromName(ServerNode node)
+        {
             // Extract Country / Flag from Name
             if (node.Name.Contains("🇷🇺") || node.Name.Contains("[RU]")) { node.FlagEmoji = "🇷🇺"; node.CountryCode = "RU"; }
             else if (node.Name.Contains("🇩🇪") || node.Name.Contains("[DE]")) { node.FlagEmoji = "🇩🇪"; node.CountryCode = "DE"; }

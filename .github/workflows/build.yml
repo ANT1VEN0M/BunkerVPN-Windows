@@ -92,7 +92,7 @@ jobs:
           if ($feedCount -ne 27) {
             throw "Expected 27 default subscription sources, found $feedCount."
           }
-          if (-not $source.Contains("https://hub.mos.ru/akelladejavu/bunker/-/raw/main/BLWL_MIX.txt")) {
+          if (-not $source.Contains("https://hub.mos.ru/akelladejavu/bunker-premium/-/raw/main/pass_b64.txt")) {
             throw "Bunker Cat BL/WL MIX subscription is missing."
           }
           if ([regex]::Matches($source, 'Url\s*=\s*"http://').Count -gt 0) {
@@ -175,15 +175,17 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/') || (github.ref == 'refs/heads/main' && steps.version.outputs.changed == 'True')
         with:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('v{0}', steps.version.outputs.version) }}
-          name: BunkerVPN for Windows v${{ steps.version.outputs.version }} — Installer and updater fix
+          name: BunkerVPN for Windows v${{ steps.version.outputs.version }} — Stability & Design
           body: |
             # 🐈‍⬛ BunkerVPN for Windows PC (Release v${{ steps.version.outputs.version }})
 
             ### 🚀 Что нового:
             - 📚 **27 источников подписок:** 8 базовых источников Bunker Auto Engine, 18 общественных источников из каталога OnPulse и личный источник Бункера Кота.
-            - 🐈‍⬛ **BL/WL MIX Бункера Кота:** добавлена личная подписка MosHub — https://hub.mos.ru/akelladejavu/bunker/-/raw/main/BLWL_MIX.txt.
-            - 🧹 **Точная дедупликация:** одинаковые URI удаляются без слияния серверов с разными ключами и параметрами.
-            - 🛡️ **Защищённое автообновление:** проверка SHA-256 и точного размера установщика до запуска.
+            - 🐈‍⬛ **BL/WL MIX Бункера Кота:** личная подписка MosHub — https://hub.mos.ru/akelladejavu/bunker-premium/-/raw/main/pass_b64.txt; старые ссылки в настройках мигрируют автоматически.
+            - 🛡️ **Безопасная загрузка подписок:** ограничение размера ответа 10 МБ, атомарная запись кэша и настроек, защита от повреждения файлов.
+            - 📶 **Корректный пинг:** отмена устаревших ping-циклов, отдельные проверки для UDP-протоколов (WireGuard/WARP, Hysteria 2) и TLS-рукопожатие для VLESS/Trojan.
+            - ⚙️ **Стабильное подключение:** защита от повторного Connect/CleanUp, сохранение выбранного сервера и корректное обновление списка.
+            - 🎨 **Обновлённый интерфейс:** фирменные градиенты, кастомные стили полей, кнопок, списков, прогресса и подсказок в тёмной теме Бункера.
             - 📦 **Installer + Portable:** установщик и ZIP собираются для одной версии клиента.
 
             > Внешние подписки могут менять формат и доступность. Совместимость конкретных узлов зависит от их протокола и параметров; автоматическая сборка не заменяет проверку живого VPN-подключения на Windows.

@@ -4,6 +4,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
@@ -22,6 +23,8 @@ namespace BunkerVPN.ViewModels
         private DateTime _connectionStartTime;
         private string? _customTunnelHealthStatus;
         private bool _isTestingInternet;
+        private readonly SemaphoreSlim _pingLock = new(1, 1);
+        private CancellationTokenSource? _pingCts;
 
         public AppSettings Settings { get; set; } = AppSettings.Load();
 
@@ -509,6 +512,11 @@ namespace BunkerVPN.ViewModels
                 var targetUrl = !string.IsNullOrWhiteSpace(Settings.CustomSubscriptionUrl)
                     ? Settings.CustomSubscriptionUrl
                     : Settings.SelectedFeedUrl;
+                if (string.IsNullOrWhiteSpace(targetUrl))
+                {
+                    AddLog("[-] Subscription URL is empty.");
+                    return;
+                }
 
                 var nodes = await _subService.FetchSubscriptionAsync(targetUrl);
                 if (nodes.Count > 0)
@@ -518,6 +526,10 @@ namespace BunkerVPN.ViewModels
                     {
                         _ = Task.Run(PingAllServersAsync);
                     }
+                }
+                else
+                {
+                    AddLog("[-] Subscription returned no valid servers.");
                 }
             }
             catch (Exception ex)
@@ -532,16 +544,24 @@ namespace BunkerVPN.ViewModels
 
         private void SetServers(System.Collections.Generic.List<ServerNode> nodes)
         {
+            _pingCts?.Cancel();
+            var preferredId = SelectedServer?.Id ?? Settings.LastSelectedServerId;
+
             Servers.Clear();
             foreach (var n in nodes) Servers.Add(n);
 
             FilterServers();
 
-            if (SelectedServer == null && Servers.Count > 0)
+            if (Servers.Count == 0)
             {
-                var saved = Servers.FirstOrDefault(s => s.Id == Settings.LastSelectedServerId);
-                SelectedServer = saved ?? Servers[0];
+                SelectedServer = null;
+                return;
             }
+
+            var selected = !string.IsNullOrEmpty(preferredId)
+                ? Servers.FirstOrDefault(s => s.Id == preferredId)
+                : null;
+            SelectedServer = selected ?? Servers.FirstOrDefault();
         }
 
         public void FilterServers()
@@ -611,7 +631,10 @@ namespace BunkerVPN.ViewModels
 
         public async Task ConnectAsync()
         {
-            if (SelectedServer == null)
+            if (IsConnecting || IsDisconnecting) return;
+
+            var node = SelectedServer;
+            if (node == null)
             {
                 AddLog("[-] Сервер для подключения не выбран.");
                 return;
@@ -623,17 +646,29 @@ namespace BunkerVPN.ViewModels
             OnPropertyChanged(nameof(ConnectionButtonText));
             OnPropertyChanged(nameof(ConnectionButtonBackground));
 
-            var success = await _coreManager.StartAsync(SelectedServer, Settings);
+            var success = false;
+            try
+            {
+                success = await _coreManager.StartAsync(node, Settings);
+            }
+            catch (Exception ex)
+            {
+                AddLog($"[-] Ошибка подключения: {ex.Message}");
+                success = false;
+            }
+            finally
+            {
+                IsConnecting = false;
+            }
 
-            IsConnecting = false;
             if (success)
             {
                 IsConnected = true;
                 _connectionStartTime = DateTime.Now;
                 _speedMonitor.Reset();
                 _durationTimer.Start();
-                (System.Windows.Application.Current as App)?.UpdateTrayIcon(true, SelectedServer.CleanName);
-                (System.Windows.Application.Current as App)?.ShowNotification("Бункер Кота VPN", $"Успешно подключено к {SelectedServer.CleanName}");
+                (System.Windows.Application.Current as App)?.UpdateTrayIcon(true, node.CleanName);
+                (System.Windows.Application.Current as App)?.ShowNotification("Бункер Кота VPN", $"Успешно подключено к {node.CleanName}");
                 NotifyServiceStatusChanged();
                 OnPropertyChanged(nameof(SpeedVisibility));
                 _ = Task.Run(RunUrlTestAsync);
@@ -775,41 +810,82 @@ namespace BunkerVPN.ViewModels
 
         public async Task PingAllServersAsync()
         {
-            if (IsPinging || Servers.Count == 0) return;
-            IsPinging = true;
+            if (Servers.Count == 0) return;
 
+            // Cancel a previous ping run and wait for it to finish before pinging the current list.
+            _pingCts?.Cancel();
+            await _pingLock.WaitAsync();
             try
             {
-                await PingService.TestAllNodesAsync(Servers, () =>
-                {
-                    if (Settings.AutoSortByPing)
-                    {
-                        System.Windows.Application.Current?.Dispatcher.Invoke(FilterServers);
-                    }
-                });
+                if (Servers.Count == 0) return;
 
-                if (Settings.AutoSortByPing)
-                {
-                    System.Windows.Application.Current?.Dispatcher.Invoke(() =>
-                    {
-                        SortServersByPing();
+                var cts = new CancellationTokenSource();
+                _pingCts = cts;
+                RunOnUi(() => IsPinging = true);
 
-                        // If not currently connected, select lowest ping LIVE server
-                        var liveServers = FilteredServers.Where(s => s.PingMs > 0).ToList();
-                        if (!IsConnected && liveServers.Count > 0)
+                try
+                {
+                    await PingService.TestAllNodesAsync(Servers, () =>
+                    {
+                        if (Settings.AutoSortByPing)
                         {
-                            SelectedServer = liveServers[0];
+                            System.Windows.Application.Current?.Dispatcher.Invoke(FilterServers);
                         }
-                    });
+                    }, cts.Token);
+
+                    if (Settings.AutoSortByPing && !cts.IsCancellationRequested)
+                    {
+                        System.Windows.Application.Current?.Dispatcher.Invoke(() =>
+                        {
+                            SortServersByPing();
+
+                            // If not currently connected, select lowest ping LIVE server
+                            var liveServers = FilteredServers.Where(s => s.PingMs > 0).ToList();
+                            if (!IsConnected && liveServers.Count > 0)
+                            {
+                                SelectedServer = liveServers[0];
+                            }
+                        });
+                    }
                 }
-            }
-            catch (Exception ex)
-            {
-                AddLog($"[-] Ping test error: {ex.Message}");
+                catch (OperationCanceledException)
+                {
+                    // Ping cancelled because servers changed or app is closing.
+                }
+                catch (Exception ex)
+                {
+                    AddLog($"[-] Ping test error: {ex.Message}");
+                }
+                finally
+                {
+                    if (ReferenceEquals(_pingCts, cts)) _pingCts = null;
+                    cts.Dispose();
+                    RunOnUi(() => IsPinging = false);
+                }
             }
             finally
             {
-                IsPinging = false;
+                _pingLock.Release();
+            }
+        }
+
+        private static void RunOnUi(Action action)
+        {
+            try
+            {
+                var dispatcher = System.Windows.Application.Current?.Dispatcher;
+                if (dispatcher != null && !dispatcher.CheckAccess())
+                {
+                    dispatcher.Invoke(action);
+                }
+                else
+                {
+                    action();
+                }
+            }
+            catch
+            {
+                // Ignore UI dispatcher errors during shutdown.
             }
         }
 
@@ -872,8 +948,31 @@ namespace BunkerVPN.ViewModels
 
         public void CleanUp()
         {
-            Disconnect();
-            Settings.Save();
+            try
+            {
+                _pingCts?.Cancel();
+            }
+            catch { }
+
+            try
+            {
+                _durationTimer.Stop();
+                _speedMonitor.Reset();
+                _coreManager.Stop();
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Cleanup error: {ex.Message}");
+            }
+
+            try
+            {
+                Settings.Save();
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Settings save error: {ex.Message}");
+            }
         }
 
         protected void OnPropertyChanged([CallerMemberName] string? name = null)

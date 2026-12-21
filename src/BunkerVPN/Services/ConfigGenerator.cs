@@ -369,7 +369,7 @@ namespace BunkerVPN.Services
                 var uri = new Uri(raw);
                 var query = HttpUtility.ParseQueryString(uri.Query);
 
-                outbound["uuid"] = uri.UserInfo;
+                outbound["uuid"] = Uri.UnescapeDataString(uri.UserInfo);
                 var flow = query["flow"] ?? "";
                 if (!string.IsNullOrEmpty(flow)) outbound["flow"] = flow;
 
@@ -416,10 +416,14 @@ namespace BunkerVPN.Services
                 var netType = query["type"] ?? "tcp";
                 if (netType.Equals("ws", StringComparison.OrdinalIgnoreCase))
                 {
+                    var wsHost = query["host"];
+                    if (string.IsNullOrWhiteSpace(wsHost)) wsHost = query["sni"];
+                    if (string.IsNullOrWhiteSpace(wsHost)) wsHost = node.Server;
                     outbound["transport"] = new Dictionary<string, object>
                     {
                         ["type"] = "ws",
-                        ["path"] = query["path"] ?? "/"
+                        ["path"] = string.IsNullOrWhiteSpace(query["path"]) ? "/" : query["path"],
+                        ["headers"] = new Dictionary<string, string> { ["Host"] = wsHost }
                     };
                 }
                 else if (netType.Equals("grpc", StringComparison.OrdinalIgnoreCase))
@@ -432,11 +436,14 @@ namespace BunkerVPN.Services
                 }
                 else if (netType.Equals("xhttp", StringComparison.OrdinalIgnoreCase) || netType.Equals("httpupgrade", StringComparison.OrdinalIgnoreCase))
                 {
+                    var upgradeHost = query["host"];
+                    if (string.IsNullOrWhiteSpace(upgradeHost)) upgradeHost = query["sni"];
+                    if (string.IsNullOrWhiteSpace(upgradeHost)) upgradeHost = node.Server;
                     outbound["transport"] = new Dictionary<string, object>
                     {
                         ["type"] = "httpupgrade",
-                        ["host"] = query["host"] ?? query["sni"] ?? node.Server,
-                        ["path"] = query["path"] ?? "/"
+                        ["host"] = upgradeHost,
+                        ["path"] = string.IsNullOrWhiteSpace(query["path"]) ? "/" : query["path"]
                     };
                 }
 
@@ -514,7 +521,7 @@ namespace BunkerVPN.Services
                 }
                 else if (network != "tcp" && network != "none")
                 {
-                    throw new NotSupportedException($"Unsupported VMess transport: ${network}");
+                    throw new NotSupportedException($"Unsupported VMess transport: {network}");
                 }
 
                 return outbound;
@@ -529,11 +536,11 @@ namespace BunkerVPN.Services
                 var uri = new Uri(raw);
                 var query = HttpUtility.ParseQueryString(uri.Query);
 
-                outbound["password"] = uri.UserInfo;
+                outbound["password"] = Uri.UnescapeDataString(uri.UserInfo);
                 outbound["tls"] = new Dictionary<string, object>
                 {
                     ["enabled"] = true,
-                    ["server_name"] = query["sni"] ?? node.Server,
+                    ["server_name"] = string.IsNullOrWhiteSpace(query["sni"]) ? node.Server : query["sni"],
                     ["insecure"] = query["allowInsecure"] == "1"
                 };
 
@@ -548,11 +555,11 @@ namespace BunkerVPN.Services
                 var uri = new Uri(raw);
                 var query = HttpUtility.ParseQueryString(uri.Query);
 
-                outbound["password"] = uri.UserInfo;
+                outbound["password"] = Uri.UnescapeDataString(uri.UserInfo);
                 outbound["tls"] = new Dictionary<string, object>
                 {
                     ["enabled"] = true,
-                    ["server_name"] = query["sni"] ?? node.Server,
+                    ["server_name"] = string.IsNullOrWhiteSpace(query["sni"]) ? node.Server : query["sni"],
                     ["insecure"] = query["insecure"] == "1"
                 };
 

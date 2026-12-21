@@ -4,6 +4,7 @@ using System.IO;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using BunkerVPN.Models;
 
@@ -25,7 +26,32 @@ namespace BunkerVPN.Services
 
     public class SubscriptionService
     {
+        private const int MaxSubscriptionBytes = 10 * 1024 * 1024;
         private static readonly HttpClient HttpClient = new() { Timeout = TimeSpan.FromSeconds(25) };
+
+        private static async Task<string> GetStringWithLimitAsync(string url, int maxBytes, CancellationToken cancellationToken = default)
+        {
+            using var response = await HttpClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            response.EnsureSuccessStatusCode();
+            var contentLength = response.Content.Headers.ContentLength;
+            if (contentLength.HasValue && contentLength.Value > maxBytes)
+            {
+                throw new InvalidDataException("Subscription response exceeds the size limit.");
+            }
+            using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+            using var output = new MemoryStream();
+            var buffer = new byte[16 * 1024];
+            int read;
+            while ((read = await stream.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken)) > 0)
+            {
+                if (output.Length + read > maxBytes)
+                {
+                    throw new InvalidDataException("Subscription response exceeds the size limit.");
+                }
+                output.Write(buffer, 0, read);
+            }
+            return Encoding.UTF8.GetString(output.ToArray());
+        }
 
         public static readonly List<BunkerFeedItem> DefaultFeeds = new()
         {
@@ -39,7 +65,7 @@ namespace BunkerVPN.Services
             new() { Title = "Завод / Проходная (443 & 53)", Description = "Для работы в строгих корпоративных сетях предприятий", Url = "https://cdn.jsdelivr.net/gh/ANT1VEN0M/Bunker-Auto-Engine@main/sub/factory.txt", Icon = "🏭" },
 
             // Bunker Cat personal subscription
-            new() { Title = "🐈‍⬛ Бункер Кота · BL/WL MIX", Description = "Личная подборка Бункера Кота: белые и чёрные списки в одном источнике", Url = "https://hub.mos.ru/akelladejavu/bunker/-/raw/main/BLWL_MIX.txt", Icon = "🐈‍⬛" },
+            new() { Title = "🐈‍⬛ Бункер Кота · BL/WL MIX", Description = "Личная подборка Бункера Кота: белые и чёрные списки в одном источнике", Url = "https://hub.mos.ru/akelladejavu/bunker-premium/-/raw/main/pass_b64.txt", Icon = "🐈‍⬛" },
 
             // Community catalog copied from ANT1VEN0M/OnPulse SUBSCRIPTION_CATALOG.md
             new() { Title = "Кошка жена VPN", Description = "Сообщество · публикатор @halyava_vpnz; автор сервиса отдельно не подтверждён", Url = "https://cat-wife.halyavusvpnus.workers.dev/", Icon = "🐈" },
@@ -94,7 +120,7 @@ namespace BunkerVPN.Services
             {
                 try
                 {
-                    var content = await HttpClient.GetStringAsync(targetUrl);
+                    var content = await GetStringWithLimitAsync(targetUrl, MaxSubscriptionBytes);
                     content = content.Trim().TrimStart('\uFEFF');
 
                     // If content is Base64, decode it. Accept standard Base64, URL-safe
@@ -216,7 +242,9 @@ namespace BunkerVPN.Services
                 }
                 var cache = new SubscriptionCache { Url = sourceUrl, Nodes = nodes };
                 var json = JsonSerializer.Serialize(cache, new JsonSerializerOptions { WriteIndented = true });
-                File.WriteAllText(CachePath, json);
+                var tempPath = CachePath + ".tmp";
+                File.WriteAllText(tempPath, json);
+                File.Move(tempPath, CachePath, overwrite: true);
             }
             catch
             {
