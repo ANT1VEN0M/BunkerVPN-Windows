@@ -19,6 +19,7 @@
     <SolidColorBrush x:Key="SurfaceBrush" Color="{StaticResource SurfaceColor}" />
     <SolidColorBrush x:Key="SurfaceHoverBrush" Color="{StaticResource SurfaceHoverColor}" />
     <SolidColorBrush x:Key="BorderBrush" Color="{StaticResource BorderColor}" />
+    <SolidColorBrush x:Key="BorderStrongBrush" Color="{StaticResource BorderStrongColor}" />
     <SolidColorBrush x:Key="AccentOrangeBrush" Color="{StaticResource AccentOrangeColor}" />
     <SolidColorBrush x:Key="AccentCyanBrush" Color="{StaticResource AccentCyanColor}" />
     <SolidColorBrush x:Key="AccentGreenBrush" Color="{StaticResource AccentGreenColor}" />
@@ -262,7 +263,7 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="textBorder" Property="BorderBrush" Value="{StaticResource BorderStrongColor}" />
+                            <Setter TargetName="textBorder" Property="BorderBrush" Value="{StaticResource BorderStrongBrush}" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="textBorder" Property="BorderBrush" Value="{StaticResource AccentOrangeBrush}" />
@@ -290,7 +291,7 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <Border x:Name="box" Grid.Column="0" Width="18" Height="18" CornerRadius="5"
-                                Background="#0D1016" BorderBrush="{StaticResource BorderStrongColor}"
+                                Background="#0D1016" BorderBrush="{StaticResource BorderStrongBrush}"
                                 BorderThickness="1.5" VerticalAlignment="Top" Margin="0,2,10,0">
                             <TextBlock x:Name="checkMark" Text="✓" Foreground="#0B0D11" FontSize="12"
                                        FontWeight="Black" HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -336,7 +337,7 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <Border x:Name="outer" Grid.Column="0" Width="18" Height="18" CornerRadius="9"
-                                Background="#0D1016" BorderBrush="{StaticResource BorderStrongColor}"
+                                Background="#0D1016" BorderBrush="{StaticResource BorderStrongBrush}"
                                 BorderThickness="1.5" VerticalAlignment="Top" Margin="0,2,10,0">
                             <Ellipse x:Name="dot" Width="8" Height="8" Fill="{StaticResource AccentOrangeBrush}"
                                      Visibility="Collapsed" />
@@ -413,7 +414,7 @@
     <Style TargetType="ToolTip">
         <Setter Property="Background" Value="#151A24" />
         <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource BorderStrongColor}" />
+        <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Padding" Value="10,6" />
         <Setter Property="FontSize" Value="11.5" />
