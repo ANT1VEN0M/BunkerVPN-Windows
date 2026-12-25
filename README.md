@@ -84,6 +84,19 @@
 
 ---
 
+## Сборка из исходников
+
+Нужны Windows 10/11 и .NET SDK 8.0.x:
+
+```powershell
+dotnet test tests/BunkerVPN.Tests/BunkerVPN.Tests.csproj -c Release
+dotnet publish src/BunkerVPN/BunkerVPN.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+```
+
+Полную релизную сборку (с `sing-box` и `wintun.dll` в `publish\core`, установщиком Inno Setup) выполняет GitHub Actions — см. `.github/workflows/build.yml`. Версия проекта сверяется автоматически между `BunkerVPN.csproj`, `UpdateService.cs` и `installer/setup.iss`.
+
+---
+
 ## 💖 Поддержка проекта Бункер Кота (Донаты)
 
 Бункер развивается полностью независимо на чистом энтузиазме! Если BunkerVPN помогает вам оставаться на связи на максимальной скорости — поддержите проект:
