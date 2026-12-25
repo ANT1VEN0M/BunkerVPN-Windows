@@ -206,7 +206,8 @@ jobs:
           # Keep session alive
           $hours = 6
           $requestedHours = "${{ github.event.inputs.hours || 6 }}"
-          if ($requestedHours -match "^[0-9]+$") { $hours = [int]$requestedHours }
+          if ($requestedHours -notmatch "^[0-9]+$") { Write-Error "Session duration must be an integer from 1 to 6."; exit 1 }
+          $hours = [int]$requestedHours
           if ($hours -lt 1 -or $hours -gt 6) { Write-Error "Session duration must be between 1 and 6 hours."; exit 1 }
           $maxSeconds = $hours * 3600
           $elapsed = 0
