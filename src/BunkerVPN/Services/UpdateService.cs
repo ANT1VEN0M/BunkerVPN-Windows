@@ -43,7 +43,7 @@ namespace BunkerVPN.Services
             }
         }
 
-        public static string CurrentVersion => "1.0.24";
+        public static string CurrentVersion => "1.0.25";
 
         private static async Task<string> GetStringWithLimitAsync(string url, int maxBytes = 1024 * 1024)
         {
