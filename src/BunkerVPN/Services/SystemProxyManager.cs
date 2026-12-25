@@ -22,12 +22,12 @@ namespace BunkerVPN.Services
         private static readonly string BackupPath = Path.Combine(BackupDirectory, "system-proxy-backup.json");
         private static Dictionary<string, (bool Exists, object? Value, RegistryValueKind Kind)>? _originalValues;
 
-        private sealed class ProxyBackup
+        internal sealed class ProxyBackup
         {
             public List<ProxyBackupEntry> Entries { get; set; } = new();
         }
 
-        private sealed class ProxyBackupEntry
+        internal sealed class ProxyBackupEntry
         {
             public string Name { get; set; } = "";
             public bool Exists { get; set; }
@@ -112,7 +112,7 @@ namespace BunkerVPN.Services
 
         // Treat the recovery file as untrusted input. Only restore the three
         // registry values owned by this feature, with their expected types.
-        private static bool IsValidBackup(ProxyBackup backup)
+        internal static bool IsValidBackup(ProxyBackup backup)
         {
             if (backup.Entries == null || backup.Entries.Count != 3)
                 return false;
