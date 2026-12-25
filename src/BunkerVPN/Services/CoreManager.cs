@@ -9,6 +9,7 @@ namespace BunkerVPN.Services
     public class CoreManager
     {
         private Process? _coreProcess;
+        private bool _systemProxyApplied;
         public bool IsRunning => _coreProcess != null && !_coreProcess.HasExited;
 
         public event Action<string>? LogReceived;
@@ -108,7 +109,13 @@ namespace BunkerVPN.Services
                 // If System Proxy mode, enable Windows proxy only after core startup is confirmed.
                 if (settings.VpnMode.Equals("SystemProxy", StringComparison.OrdinalIgnoreCase))
                 {
-                    SystemProxyManager.SetSystemProxy("127.0.0.1", 2080);
+                    _systemProxyApplied = SystemProxyManager.SetSystemProxy("127.0.0.1", 2080);
+                    if (!_systemProxyApplied)
+                    {
+                        LogReceived?.Invoke("[-] Could not enable Windows System Proxy. Check registry permissions.");
+                        Stop();
+                        return false;
+                    }
                     LogReceived?.Invoke("[+] System Proxy configured to 127.0.0.1:2080");
                 }
 
@@ -147,13 +154,20 @@ namespace BunkerVPN.Services
 
         public void Stop()
         {
-            try
+            if (_systemProxyApplied)
             {
-                SystemProxyManager.ClearSystemProxy();
-            }
-            catch
-            {
-                // Ignore proxy clear errors
+                try
+                {
+                    SystemProxyManager.ClearSystemProxy();
+                }
+                catch
+                {
+                    // Ignore proxy restore errors
+                }
+                finally
+                {
+                    _systemProxyApplied = false;
+                }
             }
 
             try
