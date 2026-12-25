@@ -21,10 +21,12 @@ namespace BunkerVPN.Services
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BunkerVPN");
         private static readonly string BackupPath = Path.Combine(BackupDirectory, "system-proxy-backup.json");
         private static Dictionary<string, (bool Exists, object? Value, RegistryValueKind Kind)>? _originalValues;
+        private static Dictionary<string, (bool Exists, object? Value, RegistryValueKind Kind)>? _appliedValues;
 
         internal sealed class ProxyBackup
         {
             public List<ProxyBackupEntry> Entries { get; set; } = new();
+            public List<ProxyBackupEntry>? AppliedEntries { get; set; }
         }
 
         internal sealed class ProxyBackupEntry
@@ -49,6 +51,17 @@ namespace BunkerVPN.Services
                     var backup = JsonSerializer.Deserialize<ProxyBackup>(json);
                     if (backup == null || !IsValidBackup(backup))
                         throw new InvalidDataException("Proxy backup is invalid or contains unexpected registry values.");
+
+                    // Older backups did not store the applied values; their known defaults are still checked.
+                    var appliedEntries = backup.AppliedEntries ?? CreateExpectedAppliedEntries();
+                    if (!IsValidBackup(new ProxyBackup { Entries = appliedEntries }))
+                        throw new InvalidDataException("Proxy backup applied-state is invalid.");
+                    _appliedValues = appliedEntries.ToDictionary(
+                        entry => entry.Name,
+                        entry => (entry.Exists, entry.Exists
+                            ? entry.Kind == (int)RegistryValueKind.DWord ? (object?)entry.DwordValue ?? 0 : entry.StringValue
+                            : null, (RegistryValueKind)entry.Kind),
+                        StringComparer.OrdinalIgnoreCase);
 
                     _originalValues = backup.Entries.ToDictionary(
                         entry => entry.Name,
@@ -81,10 +94,15 @@ namespace BunkerVPN.Services
                     // Capture the user's original settings once. Repeated reconnects must
                     // never replace the original snapshot with our own proxy values.
                     _originalValues ??= CaptureOriginalValues();
-                    PersistBackup(_originalValues);
-
                     var proxyServer = $"{host}:{port}";
                     var proxyOverride = "<local>;localhost;127.*;10.*;172.16.*;192.168.*";
+                    _appliedValues = new Dictionary<string, (bool, object?, RegistryValueKind)>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        ["ProxyEnable"] = (true, 1, RegistryValueKind.DWord),
+                        ["ProxyServer"] = (true, proxyServer, RegistryValueKind.String),
+                        ["ProxyOverride"] = (true, proxyOverride, RegistryValueKind.String)
+                    };
+                    PersistBackup(_originalValues, _appliedValues);
 
                     Registry.SetValue(UserRoot, "ProxyEnable", 1, RegistryValueKind.DWord);
                     Registry.SetValue(UserRoot, "ProxyServer", proxyServer, RegistryValueKind.String);
@@ -186,6 +204,13 @@ namespace BunkerVPN.Services
 
                 foreach (var entry in _originalValues)
                 {
+                    if (_appliedValues != null && _appliedValues.TryGetValue(entry.Key, out var applied) &&
+                        !IsCurrentValueEqualToApplied(entry.Key, applied))
+                    {
+                        // Preserve any value changed manually while the VPN was active.
+                        continue;
+                    }
+
                     if (entry.Value.Exists && entry.Value.Value != null)
                     {
                         key.SetValue(entry.Key, entry.Value.Value, entry.Value.Kind);
@@ -198,6 +223,7 @@ namespace BunkerVPN.Services
 
                 NotifyWindows();
                 _originalValues = null;
+                _appliedValues = null;
                 try { if (File.Exists(BackupPath)) File.Delete(BackupPath); } catch { }
                 return true;
             }
@@ -208,12 +234,22 @@ namespace BunkerVPN.Services
             }
         }
 
-        private static void PersistBackup(Dictionary<string, (bool Exists, object? Value, RegistryValueKind Kind)> values)
+        private static void PersistBackup(
+            Dictionary<string, (bool Exists, object? Value, RegistryValueKind Kind)> values,
+            Dictionary<string, (bool Exists, object? Value, RegistryValueKind Kind)> appliedValues)
         {
             Directory.CreateDirectory(BackupDirectory);
             var backup = new ProxyBackup
             {
                 Entries = values.Select(entry => new ProxyBackupEntry
+                {
+                    Name = entry.Key,
+                    Exists = entry.Value.Exists,
+                    Kind = (int)entry.Value.Kind,
+                    StringValue = entry.Value.Value as string,
+                    DwordValue = entry.Value.Value is int number ? number : null
+                }).ToList(),
+                AppliedEntries = appliedValues.Select(entry => new ProxyBackupEntry
                 {
                     Name = entry.Key,
                     Exists = entry.Value.Exists,
@@ -230,6 +266,34 @@ namespace BunkerVPN.Services
             else
                 File.Move(temporaryPath, BackupPath);
         }
+
+        internal static bool ShouldRestoreValue(bool currentExists, object? currentValue, RegistryValueKind currentKind,
+            bool appliedExists, object? appliedValue, RegistryValueKind appliedKind)
+        {
+            if (currentExists != appliedExists) return false;
+            if (!appliedExists) return true;
+            return currentKind == appliedKind && object.Equals(currentValue, appliedValue);
+        }
+
+        private static bool IsCurrentValueEqualToApplied(string name,
+            (bool Exists, object? Value, RegistryValueKind Kind) applied)
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Internet Settings", writable: false);
+            var exists = key != null && Array.IndexOf(key.GetValueNames(), name) >= 0;
+            if (!exists)
+                return ShouldRestoreValue(false, null, applied.Kind, applied.Exists, applied.Value, applied.Kind);
+
+            var kind = key!.GetValueKind(name);
+            var value = key.GetValue(name, null, RegistryValueOptions.DoNotExpandEnvironmentNames);
+            return ShouldRestoreValue(true, value, kind, applied.Exists, applied.Value, applied.Kind);
+        }
+
+        private static List<ProxyBackupEntry> CreateExpectedAppliedEntries() => new()
+        {
+            new() { Name = "ProxyEnable", Exists = true, Kind = (int)RegistryValueKind.DWord, DwordValue = 1 },
+            new() { Name = "ProxyServer", Exists = true, Kind = (int)RegistryValueKind.String, StringValue = "127.0.0.1:2080" },
+            new() { Name = "ProxyOverride", Exists = true, Kind = (int)RegistryValueKind.String, StringValue = "<local>;localhost;127.*;10.*;172.16.*;192.168.*" }
+        };
 
         private static void NotifyWindows()
         {
