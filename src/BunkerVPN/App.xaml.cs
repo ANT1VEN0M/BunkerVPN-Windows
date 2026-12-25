@@ -5,6 +5,7 @@ using System.IO;
 using System.Reflection;
 using System.Threading;
 using System.Windows;
+using System.Windows.Threading;
 using Forms = System.Windows.Forms;
 using BunkerVPN.Services;
 
@@ -12,6 +13,34 @@ namespace BunkerVPN
 {
     public partial class App : System.Windows.Application
     {
+        private static readonly string CrashLogPath = Path.Combine(Path.GetTempPath(), "BunkerVPN-crash.log");
+        private static readonly object CrashLogLock = new();
+
+        static App()
+        {
+            // Register before WPF loads App.xaml so startup/XAML failures are captured too.
+            AppDomain.CurrentDomain.UnhandledException += (s, args) =>
+                WriteCrashLog("AppDomain.UnhandledException", args.ExceptionObject?.ToString() ?? "Unknown exception");
+
+            TaskScheduler.UnobservedTaskException += (s, args) =>
+            {
+                WriteCrashLog("TaskScheduler.UnobservedTaskException", args.Exception.ToString());
+                args.SetObserved();
+            };
+        }
+
+        private static void WriteCrashLog(string source, string details)
+        {
+            try
+            {
+                lock (CrashLogLock)
+                {
+                    File.AppendAllText(CrashLogPath,
+                        $"[{DateTimeOffset.Now:O}] {source}{Environment.NewLine}{details}{Environment.NewLine}{new string('-', 72)}{Environment.NewLine}");
+                }
+            }
+            catch { /* Crash diagnostics must never cause another crash. */ }
+        }
         private static Mutex? _mutex;
         private Forms.NotifyIcon? _notifyIcon;
         private MainWindow? _mainWindow;
@@ -32,9 +61,11 @@ namespace BunkerVPN
 
             base.OnStartup(e);
 
-            AppDomain.CurrentDomain.UnhandledException += (s, args) =>
+            DispatcherUnhandledException += (s, args) =>
             {
-                Debug.WriteLine($"Unhandled exception: {args.ExceptionObject}");
+                WriteCrashLog("DispatcherUnhandledException", args.Exception.ToString());
+                Debug.WriteLine($"Unhandled UI exception: {args.Exception}");
+                // Keep WPF's default crash behavior; the full exception is now persisted.
             };
 
             SetupTrayIcon();
