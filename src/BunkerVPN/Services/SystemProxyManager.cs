@@ -47,8 +47,8 @@ namespace BunkerVPN.Services
                 {
                     var json = File.ReadAllText(BackupPath);
                     var backup = JsonSerializer.Deserialize<ProxyBackup>(json);
-                    if (backup == null || backup.Entries.Count == 0)
-                        throw new InvalidDataException("Proxy backup is empty or invalid.");
+                    if (backup == null || !IsValidBackup(backup))
+                        throw new InvalidDataException("Proxy backup is invalid or contains unexpected registry values.");
 
                     _originalValues = backup.Entries.ToDictionary(
                         entry => entry.Name,
@@ -108,6 +108,49 @@ namespace BunkerVPN.Services
             {
                 RestoreOriginalValues();
             }
+        }
+
+        // Treat the recovery file as untrusted input. Only restore the three
+        // registry values owned by this feature, with their expected types.
+        private static bool IsValidBackup(ProxyBackup backup)
+        {
+            if (backup.Entries == null || backup.Entries.Count != 3)
+                return false;
+
+            var expectedKinds = new Dictionary<string, RegistryValueKind>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["ProxyEnable"] = RegistryValueKind.DWord,
+                ["ProxyServer"] = RegistryValueKind.String,
+                ["ProxyOverride"] = RegistryValueKind.String
+            };
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var entry in backup.Entries)
+            {
+                if (entry == null || string.IsNullOrWhiteSpace(entry.Name) ||
+                    !expectedKinds.TryGetValue(entry.Name, out var expectedKind) ||
+                    !seen.Add(entry.Name) || entry.Kind != (int)expectedKind)
+                    return false;
+
+                if (!entry.Exists)
+                {
+                    if (entry.StringValue != null || entry.DwordValue != null)
+                        return false;
+                    continue;
+                }
+
+                if (expectedKind == RegistryValueKind.DWord)
+                {
+                    if (entry.DwordValue == null || entry.StringValue != null)
+                        return false;
+                }
+                else if (entry.StringValue == null || entry.DwordValue != null)
+                {
+                    return false;
+                }
+            }
+
+            return seen.Count == expectedKinds.Count;
         }
 
         private static Dictionary<string, (bool Exists, object? Value, RegistryValueKind Kind)> CaptureOriginalValues()
