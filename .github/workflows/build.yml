@@ -239,7 +239,7 @@ jobs:
             # 🐈‍⬛ BunkerVPN for Windows PC (Release v${{ steps.version.outputs.version }})
 
             ### 🚀 Что нового:
-- 🧪 **Proxy recovery regression tests:** seven automated Windows CI tests validate backup structure, absent registry values, duplicate/unexpected names, registry kinds and inconsistent payloads.
+            - 🧪 **Proxy recovery regression tests:** seven automated Windows CI tests validate backup structure, absent registry values, duplicate/unexpected names, registry kinds and inconsistent payloads.
             - 🧯 **Crash Recovery:** резервная копия системного прокси хранится вне каталога приложения и восстанавливается после аварийного завершения или принудительного закрытия.
             - 🛡️ **Восстановление системного прокси после аварии:** исходные параметры сохраняются в резервный файл до изменения реестра; при следующем запуске BunkerVPN автоматически восстанавливает их, если предыдущий процесс завершился аварийно. При штатном отключении параметры также возвращаются.
             - 📚 **27 источников подписок:** 8 базовых источников Bunker Auto Engine, 18 общественных источников из каталога OnPulse и личный источник Бункера Кота.
