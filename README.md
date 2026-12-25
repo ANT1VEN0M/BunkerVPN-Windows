@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ANT1VEN0M/BunkerVPN-Windows/releases/latest"><img src="https://img.shields.io/github/v/release/ANT1VEN0M/BunkerVPN-Windows?color=00E676&label=%D0%A0%D0%B5%D0%BB%D0%B8%D0%B7_v1.0.24" alt="Release" /></a>
+  <a href="https://github.com/ANT1VEN0M/BunkerVPN-Windows/releases/latest"><img src="https://img.shields.io/github/v/release/ANT1VEN0M/BunkerVPN-Windows?color=00E676&label=%D0%A0%D0%B5%D0%BB%D0%B8%D0%B7_v1.0.25" alt="Release" /></a>
   <img src="https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011%20(x64)-00E5FF" alt="Windows" />
   <img src="https://img.shields.io/badge/.NET-8.0%20WPF-FF8A00" alt=".NET 8" />
   <img src="https://img.shields.io/badge/Core-sing--box%201.11.4-00E676" alt="Sing-box" />
@@ -19,9 +19,11 @@
 
 ---
 
-## ⚡ Главные возможности (Версия v1.0.24)
+## ⚡ Главные возможности (Версия v1.0.25)
 
-* 🆕 **Улучшения v1.0.24:** защита системного прокси от аварийного завершения и автоматическое восстановление исходных параметров Windows. безопасная загрузка подписок с лимитом 10 МБ, атомарная запись настроек и кэша, миграция старой ссылки Bunker MIX, корректный пинг для UDP-протоколов и TLS-рукопожатие, отмена устаревших ping-циклов, защита Connect/CleanUp, обновлённый интерфейс с градиентами и кастомными стилями.
+* 🛡️ **Безопасное восстановление прокси:** исходное значение возвращается только если оно всё ещё совпадает со значением, установленным BunkerVPN. Ручные изменения пользователя сохраняются; защита действует и после аварийного завершения.
+
+* 🆕 **Улучшения v1.0.25:** защита системного прокси от аварийного завершения и автоматическое восстановление исходных параметров Windows без перезаписи параметров, изменённых пользователем после подключения. безопасная загрузка подписок с лимитом 10 МБ, атомарная запись настроек и кэша, миграция старой ссылки Bunker MIX, корректный пинг для UDP-протоколов и TLS-рукопожатие, отмена устаревших ping-циклов, защита Connect/CleanUp, обновлённый интерфейс с градиентами и кастомными стилями.
 * 🛡️ **Защита системного прокси от аварийного завершения:** исходные настройки Windows сохраняются в резервный файл до изменения реестра и автоматически восстанавливаются при следующем запуске, если прошлый процесс завершился аварийно. При штатном отключении настройки также возвращаются.
 * 📚 **27 источников подписок:** 8 базовых Bunker Auto Engine, 18 общественных из OnPulse и личная подписка Бункера Кота BL/WL MIX из MosHub.
 
@@ -62,20 +64,20 @@
 
 ---
 
-- 🧪 **Автотесты восстановления прокси:** семь проверок валидности резервной копии — отсутствующие значения, дубликаты, посторонние имена реестра, неверные типы и повреждённые данные. Тесты запускаются в Windows CI перед сборкой.
+- 🧪 **Автотесты восстановления прокси:** двенадцать проверок: семь проверок структуры резервной копии и пять проверок защиты от перезаписи пользовательских изменений — отсутствующие значения, дубликаты, посторонние имена реестра, неверные типы и повреждённые данные. Тесты запускаются в Windows CI перед сборкой.
 
-## 📦 Скачать BunkerVPN v1.0.24
+## 📦 Скачать BunkerVPN v1.0.25
 
 | Тип загрузки | Прямая ссылка (GitHub) | Зеркало для РФ (без VPN) | Описание |
 | :--- | :---: | :---: | :--- |
-| 📥 **Установщик (Setup.exe)** | [**Скачать Setup v1.0.24**](https://github.com/ANT1VEN0M/BunkerVPN-Windows/releases/download/v1.0.24/BunkerVPN-Windows-v1.0.24-Setup.exe) | [**Зеркало РФ (Setup)**](https://ghfast.top/https://github.com/ANT1VEN0M/BunkerVPN-Windows/releases/download/v1.0.24/BunkerVPN-Windows-v1.0.24-Setup.exe) | Рекомендуется. Устанавливает программу, создаёт ярлыки на рабочем столе и автозапуск. |
-| 🧰 **Портативная версия (ZIP)** | [**Скачать Portable v1.0.24**](https://github.com/ANT1VEN0M/BunkerVPN-Windows/releases/download/v1.0.24/BunkerVPN-Windows-v1.0.24-Portable.zip) | [**Зеркало РФ (Portable)**](https://ghfast.top/https://github.com/ANT1VEN0M/BunkerVPN-Windows/releases/download/v1.0.24/BunkerVPN-Windows-v1.0.24-Portable.zip) | Не требует установки. Распакуйте архив в любую папку и запустите `BunkerVPN.exe`. |
+| 📥 **Установщик (Setup.exe)** | [**Скачать Setup v1.0.25**](https://github.com/ANT1VEN0M/BunkerVPN-Windows/releases/download/v1.0.25/BunkerVPN-Windows-v1.0.25-Setup.exe) | [**Зеркало РФ (Setup)**](https://ghfast.top/https://github.com/ANT1VEN0M/BunkerVPN-Windows/releases/download/v1.0.25/BunkerVPN-Windows-v1.0.25-Setup.exe) | Рекомендуется. Устанавливает программу, создаёт ярлыки на рабочем столе и автозапуск. |
+| 🧰 **Портативная версия (ZIP)** | [**Скачать Portable v1.0.25**](https://github.com/ANT1VEN0M/BunkerVPN-Windows/releases/download/v1.0.25/BunkerVPN-Windows-v1.0.25-Portable.zip) | [**Зеркало РФ (Portable)**](https://ghfast.top/https://github.com/ANT1VEN0M/BunkerVPN-Windows/releases/download/v1.0.25/BunkerVPN-Windows-v1.0.25-Portable.zip) | Не требует установки. Распакуйте архив в любую папку и запустите `BunkerVPN.exe`. |
 
 ---
 
 ## 🚀 Быстрый старт
 
-1. Скачайте установщик `BunkerVPN-Windows-v1.0.24-Setup.exe` (или распакуйте Portable ZIP).
+1. Скачайте установщик `BunkerVPN-Windows-v1.0.25-Setup.exe` (или распакуйте Portable ZIP).
 2. Запустите приложение (при запросе UAC разрешите запуск от имени администратора для работы драйвера WinTUN).
 3. Нажмите большую оранжевую кнопку **«ПОДКЛЮЧИТЬ»**.
 4. Проверьте задержку серверов на вкладке **«Серверы»** или нажмите **«📶 По пингу»** для автосортировки лучших узлов.
