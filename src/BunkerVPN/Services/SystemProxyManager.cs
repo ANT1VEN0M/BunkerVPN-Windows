@@ -162,7 +162,8 @@ namespace BunkerVPN.Services
             {
                 if (key == null || Array.IndexOf(key.GetValueNames(), name) < 0)
                 {
-                    values[name] = (false, null, RegistryValueKind.String);
+                    values[name] = (false, null,
+                        name == "ProxyEnable" ? RegistryValueKind.DWord : RegistryValueKind.String);
                     continue;
                 }
 
