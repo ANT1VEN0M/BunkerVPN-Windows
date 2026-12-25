@@ -117,7 +117,10 @@ jobs:
           & $tvnExe -controlapp -set-allowloopback 1 -ErrorAction SilentlyContinue
           
           Write-Host "[+] Starting TightVNC Server in User Mode..."
-          Start-Process $tvnExe -ArgumentList "-run"
+          $pidFile = "$env:RUNNER_TEMP\\bunker-webdesktop-pids.txt"
+          if (Test-Path $pidFile) { Remove-Item $pidFile -Force }
+          $vncProcess = Start-Process $tvnExe -ArgumentList "-run" -PassThru
+          Add-Content -Path $pidFile -Value $vncProcess.Id
           Start-Sleep -Seconds 3
           
           & $tvnExe -controlapp -set-allowloopback 1 -ErrorAction SilentlyContinue
@@ -137,7 +140,7 @@ jobs:
               Write-Host "[+] Local websockify test passed: $($res.StatusCode)" -ForegroundColor Green
           } catch {
               Write-Warning "[!] Websockify local check failed: $_"
-              if (Test-Path $wsLog) { Get-Content $wsLog }
+              if (Test-Path $wsErr) { Get-Content $wsErr }
           }
           
           Write-Host "[+] Launching BunkerVPN.exe on desktop..."
@@ -197,8 +200,10 @@ jobs:
           $summary | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8
           
           # Keep session alive
-          $hours = [int]${{ github.event.inputs.hours || 6 }}
-          if ($hours -le 0) { $hours = 6 }
+          $hours = 6
+          $requestedHours = "${{ github.event.inputs.hours || 6 }}"
+          if ($requestedHours -match "^\\d+$") { $hours = [int]$requestedHours }
+          if ($hours -lt 1 -or $hours -gt 6) { Write-Error "Session duration must be between 1 and 6 hours."; exit 1 }
           $maxSeconds = $hours * 3600
           $elapsed = 0
           Write-Host "[+] Keeping session alive for $hours hours..."
@@ -208,4 +213,42 @@ jobs:
               if ($elapsed % 300 -eq 0) {
                   Write-Host "[Keep-Alive] Сессия активна: $([math]::Round($elapsed/60)) мин / $($hours*60) мин (URL: $vncUrl)"
               }
+          }
+
+      - name: Stop web desktop processes and remove temporary files
+        if: always()
+        shell: pwsh
+        run: |
+          $pidFile = "$env:RUNNER_TEMP\\bunker-webdesktop-pids.txt"
+          if (Test-Path $pidFile) {
+              $tracked = Get-Content $pidFile | Where-Object { $_ -match "^\\d+$" } | ForEach-Object { [int]$_ }
+              foreach ($processId in ($tracked | Select-Object -Unique | Sort-Object -Descending)) {
+                  Stop-Process -Id $processId -Force -ErrorAction SilentlyContinue
+              }
+          }
+
+          Stop-Service -Name tvnserver -Force -ErrorAction SilentlyContinue
+          Get-Process -Name tvnserver, cloudflared, BunkerVPN, sing-box -ErrorAction SilentlyContinue |
+              Stop-Process -Force -ErrorAction SilentlyContinue
+
+          Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
+              Where-Object { $_.Name -eq "python.exe" -and $_.CommandLine -match "websockify" } |
+              ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+
+          $temporaryPaths = @(
+              "$env:TEMP\\websockify_out.log",
+              "$env:TEMP\\websockify_err.log",
+              "$env:TEMP\\cloudflared.log",
+              "$env:RUNNER_TEMP\\bunker-webdesktop-pids.txt",
+              "C:\\cloudflared.exe",
+              "C:\\noVNC",
+              "publish",
+              "core",
+              "sb_extracted",
+              "wt_extracted",
+              "singbox.zip",
+              "wintun.zip"
+          )
+          foreach ($path in $temporaryPaths) {
+              if (Test-Path $path) { Remove-Item -Path $path -Recurse -Force -ErrorAction SilentlyContinue }
           }
