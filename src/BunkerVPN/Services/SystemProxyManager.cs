@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Text.Json;
 using Microsoft.Win32;
 
 namespace BunkerVPN.Services
@@ -14,7 +15,60 @@ namespace BunkerVPN.Services
         private const int INTERNET_OPTION_REFRESH = 37;
         private const string UserRoot = @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Internet Settings";
         private static readonly object Sync = new();
+        private static readonly string BackupDirectory = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BunkerVPN");
+        private static readonly string BackupPath = Path.Combine(BackupDirectory, "system-proxy-backup.json");
         private static Dictionary<string, (bool Exists, object? Value, RegistryValueKind Kind)>? _originalValues;
+
+        private sealed class ProxyBackup
+        {
+            public List<ProxyBackupEntry> Entries { get; set; } = new();
+        }
+
+        private sealed class ProxyBackupEntry
+        {
+            public string Name { get; set; } = "";
+            public bool Exists { get; set; }
+            public int Kind { get; set; }
+            public string? StringValue { get; set; }
+            public int? DwordValue { get; set; }
+        }
+
+        // Called only after this process has acquired the single-instance mutex.
+        // A leftover backup therefore belongs to a previous process that did not clean up.
+        public static void RecoverAbandonedProxyState()
+        {
+            lock (Sync)
+            {
+                if (!File.Exists(BackupPath)) return;
+                try
+                {
+                    var json = File.ReadAllText(BackupPath);
+                    var backup = JsonSerializer.Deserialize<ProxyBackup>(json);
+                    if (backup == null || backup.Entries.Count == 0)
+                        throw new InvalidDataException("Proxy backup is empty or invalid.");
+
+                    _originalValues = backup.Entries.ToDictionary(
+                        entry => entry.Name,
+                        entry => (
+                            entry.Exists,
+                            entry.Exists
+                                ? entry.Kind == (int)RegistryValueKind.DWord
+                                    ? (object?)entry.DwordValue ?? 0
+                                    : entry.StringValue
+                                : null,
+                            (RegistryValueKind)entry.Kind),
+                        StringComparer.OrdinalIgnoreCase);
+
+                    if (RestoreOriginalValues())
+                        System.Diagnostics.Debug.WriteLine("Recovered Windows proxy settings left by an interrupted BunkerVPN session.");
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"Failed to recover abandoned system proxy settings: {ex.Message}");
+                }
+            }
+        }
 
         public static bool SetSystemProxy(string host = "127.0.0.1", int port = 2080)
         {
@@ -25,6 +79,7 @@ namespace BunkerVPN.Services
                     // Capture the user's original settings once. Repeated reconnects must
                     // never replace the original snapshot with our own proxy values.
                     _originalValues ??= CaptureOriginalValues();
+                    PersistBackup(_originalValues);
 
                     var proxyServer = $"{host}:{port}";
                     var proxyOverride = "<local>;localhost;127.*;10.*;172.16.*;192.168.*";
@@ -74,9 +129,9 @@ namespace BunkerVPN.Services
             return values;
         }
 
-        private static void RestoreOriginalValues()
+        private static bool RestoreOriginalValues()
         {
-            if (_originalValues == null) return;
+            if (_originalValues == null) return true;
 
             try
             {
@@ -96,15 +151,38 @@ namespace BunkerVPN.Services
                 }
 
                 NotifyWindows();
+                _originalValues = null;
+                try { if (File.Exists(BackupPath)) File.Delete(BackupPath); } catch { }
+                return true;
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"Failed to restore original system proxy: {ex.Message}");
+                return false;
             }
-            finally
+        }
+
+        private static void PersistBackup(Dictionary<string, (bool Exists, object? Value, RegistryValueKind Kind)> values)
+        {
+            Directory.CreateDirectory(BackupDirectory);
+            var backup = new ProxyBackup
             {
-                _originalValues = null;
-            }
+                Entries = values.Select(entry => new ProxyBackupEntry
+                {
+                    Name = entry.Key,
+                    Exists = entry.Value.Exists,
+                    Kind = (int)entry.Value.Kind,
+                    StringValue = entry.Value.Value as string,
+                    DwordValue = entry.Value.Value is int number ? number : null
+                }).ToList()
+            };
+
+            var temporaryPath = BackupPath + ".tmp";
+            File.WriteAllText(temporaryPath, JsonSerializer.Serialize(backup));
+            if (File.Exists(BackupPath))
+                File.Replace(temporaryPath, BackupPath, null);
+            else
+                File.Move(temporaryPath, BackupPath);
         }
 
         private static void NotifyWindows()
