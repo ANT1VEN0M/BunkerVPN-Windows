@@ -46,6 +46,10 @@ jobs:
         with:
           dotnet-version: '8.0.x'
 
+      - name: Run proxy recovery unit tests
+        shell: pwsh
+        run: dotnet test tests/BunkerVPN.Tests/BunkerVPN.Tests.csproj -c Release --logger "console;verbosity=normal"
+
       - name: Install Inno Setup
         run: choco install innosetup --no-progress
 
