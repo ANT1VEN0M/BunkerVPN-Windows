@@ -30,6 +30,7 @@
 
   <ItemGroup>
     <Using Remove="System.Windows.Forms" />
+    <InternalsVisibleTo Include="BunkerVPN.Tests" />
   </ItemGroup>
 
   <ItemGroup>
