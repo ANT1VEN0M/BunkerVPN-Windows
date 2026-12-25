@@ -22,6 +22,19 @@ jobs:
     timeout-minutes: 360
 
     steps:
+      - name: Validate session duration
+        id: session
+        shell: pwsh
+        env:
+          SESSION_HOURS_INPUT: ${{ github.event.inputs.hours || '6' }}
+        run: |
+          $requested = "$env:SESSION_HOURS_INPUT".Trim()
+          if ($requested -notmatch '^[0-9]+$') { Write-Error "Session duration must be an integer from 1 to 6."; exit 1 }
+          $hours = [int]$requested
+          if ($hours -lt 1 -or $hours -gt 6) { Write-Error "Session duration must be between 1 and 6 hours."; exit 1 }
+          Write-Host "[+] Session duration validated: $hours hours"
+          "hours=$hours" >> $env:GITHUB_OUTPUT
+
       - name: Checkout Code
         uses: actions/checkout@v4
         with:
@@ -151,6 +164,8 @@ jobs:
 
       - name: Establish Cloudflare Tunnel & Expose Web Desktop
         shell: pwsh
+        env:
+          SESSION_HOURS: ${{ steps.session.outputs.hours }}
         run: |
           Write-Host "[+] Downloading Cloudflared..."
           Invoke-WebRequest -Uri "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe" -OutFile "C:\cloudflared.exe"
@@ -198,17 +213,13 @@ jobs:
           * 📱 **Прямая ссылка:** $vncUrl
           * 🎮 **Управление:** Полный тачскрин / мышь прямо со смартфона
           * 🔒 **Доступ:** рабочий стол защищён VNC-паролем из поля запуска (RFB учитывает первые 8 символов)
-          * ⏳ **Время сессии:** ${{ github.event.inputs.hours || 6 }} часов
+          * ⏳ **Время сессии:** $env:SESSION_HOURS часов
           "@
           
           $summary | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8
           
           # Keep session alive
-          $hours = 6
-          $requestedHours = "${{ github.event.inputs.hours || 6 }}"
-          if ($requestedHours -notmatch "^[0-9]+$") { Write-Error "Session duration must be an integer from 1 to 6."; exit 1 }
-          $hours = [int]$requestedHours
-          if ($hours -lt 1 -or $hours -gt 6) { Write-Error "Session duration must be between 1 and 6 hours."; exit 1 }
+          $hours = [int]$env:SESSION_HOURS
           $maxSeconds = $hours * 3600
           $elapsed = 0
           Write-Host "[+] Keeping session alive for $hours hours..."
