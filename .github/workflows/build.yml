@@ -119,6 +119,21 @@ jobs:
             Start-Sleep -Seconds 8
             $proc.Refresh()
             if ($proc.HasExited) {
+              $crashLog = Join-Path $env:TEMP "BunkerVPN-crash.log"
+              if (Test-Path $crashLog) {
+                Write-Host "[!] Application crash log:"
+                Get-Content $crashLog -Raw
+              }
+              else {
+                Write-Host "[!] No managed crash log was written."
+              }
+
+              Write-Host "[!] Recent Windows Application errors for BunkerVPN/.NET:"
+              Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = (Get-Date).AddMinutes(-5) } -ErrorAction SilentlyContinue |
+                Where-Object { $_.ProviderName -match 'Application Error|\.NET Runtime|Windows Error Reporting' -or $_.Message -match 'BunkerVPN' } |
+                Select-Object -First 8 TimeCreated, ProviderName, Id, Message |
+                Format-List | Out-String | Write-Host
+
               throw "BunkerVPN exited during startup (exit code $($proc.ExitCode))."
             }
 
