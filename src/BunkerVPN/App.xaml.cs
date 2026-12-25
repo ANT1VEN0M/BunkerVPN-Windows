@@ -59,6 +59,9 @@ namespace BunkerVPN
                 return;
             }
 
+            // Restore a proxy snapshot left behind if the previous process crashed or was killed.
+            SystemProxyManager.RecoverAbandonedProxyState();
+
             base.OnStartup(e);
 
             DispatcherUnhandledException += (s, args) =>
