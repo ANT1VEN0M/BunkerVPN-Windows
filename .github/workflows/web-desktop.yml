@@ -131,7 +131,8 @@ jobs:
           Write-Host "[+] Starting Websockify bridge (Port 6080 -> 5900)..."
           $wsOut = "$env:TEMP\websockify_out.log"
           $wsErr = "$env:TEMP\websockify_err.log"
-          Start-Process python -ArgumentList "-m websockify --web C:\noVNC 0.0.0.0:6080 127.0.0.1:5900" -RedirectStandardOutput $wsOut -RedirectStandardError $wsErr -WindowStyle Hidden
+          $wsProcess = Start-Process python -ArgumentList "-m websockify --web C:\noVNC 0.0.0.0:6080 127.0.0.1:5900" -RedirectStandardOutput $wsOut -RedirectStandardError $wsErr -WindowStyle Hidden -PassThru
+          Add-Content -Path $pidFile -Value $wsProcess.Id
           Start-Sleep -Seconds 3
           
           # Verify local connectivity before launching tunnel
@@ -144,7 +145,8 @@ jobs:
           }
           
           Write-Host "[+] Launching BunkerVPN.exe on desktop..."
-          Start-Process -FilePath "publish\BunkerVPN.exe"
+          $vpnProcess = Start-Process -FilePath "publish\BunkerVPN.exe" -PassThru
+          Add-Content -Path $pidFile -Value $vpnProcess.Id
           Start-Sleep -Seconds 3
 
       - name: Establish Cloudflare Tunnel & Expose Web Desktop
@@ -156,6 +158,8 @@ jobs:
           Write-Host "[+] Starting Cloudflare Tunnel..."
           $cfLog = "$env:TEMP\cloudflared.log"
           $cfProc = Start-Process -FilePath "C:\cloudflared.exe" -ArgumentList "tunnel --url http://127.0.0.1:6080" -RedirectStandardError $cfLog -PassThru -NoNewWindow
+          $pidFile = [IO.Path]::Combine($env:RUNNER_TEMP, "bunker-webdesktop-pids.txt")
+          Add-Content -Path $pidFile -Value $cfProc.Id
           
           $tunnelUrl = $null
           for ($i = 0; $i -lt 30; $i++) {
@@ -202,7 +206,7 @@ jobs:
           # Keep session alive
           $hours = 6
           $requestedHours = "${{ github.event.inputs.hours || 6 }}"
-          if ($requestedHours -match "^\\d+$") { $hours = [int]$requestedHours }
+          if ($requestedHours -match "^[0-9]+$") { $hours = [int]$requestedHours }
           if ($hours -lt 1 -or $hours -gt 6) { Write-Error "Session duration must be between 1 and 6 hours."; exit 1 }
           $maxSeconds = $hours * 3600
           $elapsed = 0
@@ -219,9 +223,9 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          $pidFile = "$env:RUNNER_TEMP\\bunker-webdesktop-pids.txt"
+          $pidFile = [IO.Path]::Combine($env:RUNNER_TEMP, "bunker-webdesktop-pids.txt")
           if (Test-Path $pidFile) {
-              $tracked = Get-Content $pidFile | Where-Object { $_ -match "^\\d+$" } | ForEach-Object { [int]$_ }
+              $tracked = Get-Content $pidFile | Where-Object { $_ -match "^[0-9]+$" } | ForEach-Object { [int]$_ }
               foreach ($processId in ($tracked | Select-Object -Unique | Sort-Object -Descending)) {
                   Stop-Process -Id $processId -Force -ErrorAction SilentlyContinue
               }
@@ -236,10 +240,10 @@ jobs:
               ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 
           $temporaryPaths = @(
-              "$env:TEMP\\websockify_out.log",
-              "$env:TEMP\\websockify_err.log",
-              "$env:TEMP\\cloudflared.log",
-              "$env:RUNNER_TEMP\\bunker-webdesktop-pids.txt",
+              [IO.Path]::Combine($env:TEMP, "websockify_out.log"),
+              [IO.Path]::Combine($env:TEMP, "websockify_err.log"),
+              [IO.Path]::Combine($env:TEMP, "cloudflared.log"),
+              $pidFile,
               "C:\\cloudflared.exe",
               "C:\\noVNC",
               "publish",
