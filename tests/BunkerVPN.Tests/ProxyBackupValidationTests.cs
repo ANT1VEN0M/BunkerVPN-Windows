@@ -17,6 +17,46 @@ public sealed class ProxyBackupValidationTests
     };
 
     [Fact]
+    public void RestoreGuardAcceptsValueStillOwnedByBunkerVpn()
+    {
+        Assert.True(SystemProxyManager.ShouldRestoreValue(
+            true, "127.0.0.1:2080", RegistryValueKind.String,
+            true, "127.0.0.1:2080", RegistryValueKind.String));
+    }
+
+    [Fact]
+    public void RestoreGuardPreservesValueChangedByUser()
+    {
+        Assert.False(SystemProxyManager.ShouldRestoreValue(
+            true, "proxy.example:8080", RegistryValueKind.String,
+            true, "127.0.0.1:2080", RegistryValueKind.String));
+    }
+
+    [Fact]
+    public void RestoreGuardPreservesValueWhenRegistryTypeChanged()
+    {
+        Assert.False(SystemProxyManager.ShouldRestoreValue(
+            true, 1, RegistryValueKind.DWord,
+            true, "1", RegistryValueKind.String));
+    }
+
+    [Fact]
+    public void RestoreGuardDetectsValueCreatedAfterVpnStarted()
+    {
+        Assert.False(SystemProxyManager.ShouldRestoreValue(
+            true, "manual-proxy:3128", RegistryValueKind.String,
+            false, null, RegistryValueKind.String));
+    }
+
+    [Fact]
+    public void RestoreGuardAllowsRestoringPreviouslyAbsentValue()
+    {
+        Assert.True(SystemProxyManager.ShouldRestoreValue(
+            false, null, RegistryValueKind.String,
+            false, null, RegistryValueKind.String));
+    }
+
+    [Fact]
     public void AcceptsCompleteBackupIncludingPreviouslyAbsentValues()
     {
         Assert.True(SystemProxyManager.IsValidBackup(ValidBackup()));
