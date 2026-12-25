@@ -113,6 +113,46 @@ jobs:
           & "publish\core\sing-box.exe" version
           if ($LASTEXITCODE -ne 0) { throw "sing-box version check failed with exit code $LASTEXITCODE." }
 
+          Write-Host "[+] Validating sing-box runtime with an isolated local proxy..."
+          $portProbe = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
+          $portProbe.Start()
+          $corePort = ([System.Net.IPEndPoint]$portProbe.LocalEndpoint).Port
+          $portProbe.Stop()
+          $coreConfig = @{
+            log = @{ level = "error"; timestamp = $true }
+            inbounds = @(@{ type = "mixed"; tag = "ci-in"; listen = "127.0.0.1"; listen_port = $corePort })
+            outbounds = @(@{ type = "direct"; tag = "direct" })
+            route = @{ final = "direct" }
+          } | ConvertTo-Json -Depth 10
+          $coreConfigPath = Join-Path $env:RUNNER_TEMP "bunkervpn-ci-sing-box.json"
+          $coreStdout = Join-Path $env:RUNNER_TEMP "bunkervpn-ci-sing-box.out.log"
+          $coreStderr = Join-Path $env:RUNNER_TEMP "bunkervpn-ci-sing-box.err.log"
+          Set-Content -Path $coreConfigPath -Value $coreConfig -Encoding utf8
+          & "publish\core\sing-box.exe" check -c $coreConfigPath
+          if ($LASTEXITCODE -ne 0) { throw "sing-box rejected the generated CI config (exit code $LASTEXITCODE)." }
+
+          $coreProc = Start-Process -FilePath "publish\core\sing-box.exe" -ArgumentList @("run", "-c", $coreConfigPath) -PassThru -RedirectStandardOutput $coreStdout -RedirectStandardError $coreStderr
+          try {
+            $listenerReady = $false
+            for ($attempt = 0; $attempt -lt 15; $attempt++) {
+              Start-Sleep -Milliseconds 500
+              $coreProc.Refresh()
+              if ($coreProc.HasExited) { break }
+              if (Test-NetConnection -ComputerName 127.0.0.1 -Port $corePort -InformationLevel Quiet -WarningAction SilentlyContinue) { $listenerReady = $true; break }
+            }
+            $coreProc.Refresh()
+            if ($coreProc.HasExited -or -not $listenerReady) {
+              if (Test-Path $coreStdout) { Get-Content $coreStdout -Raw | Write-Host }
+              if (Test-Path $coreStderr) { Get-Content $coreStderr -Raw | Write-Host }
+              throw "sing-box runtime failed to open its local mixed inbound."
+            }
+            Write-Host "[+] sing-box runtime passed: local listener 127.0.0.1:$corePort is accepting TCP."
+          }
+          finally {
+            $coreProc.Refresh()
+            if (-not $coreProc.HasExited) { Stop-Process -Id $coreProc.Id -Force -ErrorAction SilentlyContinue }
+          }
+
           Write-Host "[+] Launching BunkerVPN for smoke test..."
           $proc = Start-Process -FilePath "publish\BunkerVPN.exe" -PassThru
           try {
