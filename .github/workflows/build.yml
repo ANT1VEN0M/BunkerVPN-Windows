@@ -55,7 +55,7 @@ jobs:
         run: dotnet test tests/BunkerVPN.Tests/BunkerVPN.Tests.csproj -c Release --logger "console;verbosity=normal"
 
       - name: Install Inno Setup
-        run: choco install innosetup --no-progress
+        run: choco install innosetup --version=6.7.1 --no-progress
 
       - name: Download sing-box core & WinTUN driver
         shell: pwsh

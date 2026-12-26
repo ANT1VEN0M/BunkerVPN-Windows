@@ -94,7 +94,7 @@ jobs:
         shell: pwsh
         run: |
           Write-Host "[+] Installing TightVNC..."
-          choco install tightvnc -y
+          choco install tightvnc -y --version=2.8.90
           
           Write-Host "[+] Stopping any default tvnserver services..."
           Stop-Service tvnserver -ErrorAction SilentlyContinue
