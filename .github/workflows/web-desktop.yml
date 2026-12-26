@@ -36,10 +36,10 @@ jobs:
           "hours=$hours" >> $env:GITHUB_OUTPUT
 
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
-          token: ${{ secrets.GITHUB_TOKEN }}
+          persist-credentials: false
 
       - name: Validate VNC password (fail closed, never log it)
         shell: pwsh
@@ -51,12 +51,12 @@ jobs:
           Write-Host "::add-mask::$env:VNC_PASSWORD_INPUT"
 
       - name: Setup .NET 8.0 SDK
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           dotnet-version: '8.0.x'
 
       - name: Setup Python 3.11
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.11'
 
@@ -67,12 +67,18 @@ jobs:
           Write-Host "[+] Downloading sing-box core..."
           $sbUrl = "https://github.com/SagerNet/sing-box/releases/download/v1.11.4/sing-box-1.11.4-windows-amd64.zip"
           Invoke-WebRequest -Uri $sbUrl -OutFile singbox.zip
+          if ((Get-FileHash singbox.zip -Algorithm SHA256).Hash.ToLower() -ne "8a681dbd6fa84f03d41e9e8637a8ff4df3d1d209556585ebf004b48325f9d70e") {
+            throw "sing-box archive checksum mismatch."
+          }
           Expand-Archive singbox.zip -DestinationPath sb_extracted
           Get-ChildItem -Path sb_extracted -Recurse -Filter "sing-box.exe" | Copy-Item -Destination "core\sing-box.exe"
           
           Write-Host "[+] Downloading WinTUN driver..."
           $wtUrl = "https://www.wintun.net/builds/wintun-0.14.1.zip"
           Invoke-WebRequest -Uri $wtUrl -OutFile wintun.zip
+          if ((Get-FileHash wintun.zip -Algorithm SHA256).Hash.ToLower() -ne "07c256185d6ee3652e09fa55c0b673e2624b565e02c4b9091c79ca7d2f24ef51") {
+            throw "WinTUN archive checksum mismatch."
+          }
           Expand-Archive wintun.zip -DestinationPath wt_extracted
           Copy-Item "wt_extracted\wintun\bin\amd64\wintun.dll" -Destination "core\wintun.dll"
 
@@ -95,8 +101,11 @@ jobs:
           Get-Process tvnserver -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
           
           Write-Host "[+] Installing websockify & downloading noVNC..."
-          pip install websockify
-          git clone --depth 1 https://github.com/novnc/noVNC.git C:\noVNC
+          pip install "websockify==0.13.0"
+          git clone --depth 1 --branch v1.6.0 https://github.com/novnc/noVNC.git C:\noVNC
+          if ((git -C C:\noVNC rev-parse HEAD).Trim() -ne "a8dfd6a3ea3c74244f5ebdaa5a7f1023007a7820") {
+            throw "noVNC commit does not match pinned v1.6.0 commit."
+          }
           
           Write-Host "[+] Configuring TightVNC (AllowLoopback and VNC authentication in all registry hives)..."
           $regPaths = @(
@@ -168,7 +177,10 @@ jobs:
           SESSION_HOURS: ${{ steps.session.outputs.hours }}
         run: |
           Write-Host "[+] Downloading Cloudflared..."
-          Invoke-WebRequest -Uri "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe" -OutFile "C:\cloudflared.exe"
+          Invoke-WebRequest -Uri "https://github.com/cloudflare/cloudflared/releases/download/2026.12.2/cloudflared-windows-amd64.exe" -OutFile "C:\cloudflared.exe"
+          if ((Get-FileHash "C:\cloudflared.exe" -Algorithm SHA256).Hash.ToLower() -ne "6957105acaf646bd45a85f651057bde93738a7124dc41d6324f8abfe530a7264") {
+            throw "cloudflared checksum mismatch."
+          }
           
           Write-Host "[+] Starting Cloudflare Tunnel..."
           $cfLog = "$env:TEMP\cloudflared.log"
