@@ -80,7 +80,20 @@ namespace BunkerVPN.Services
                 };
                 process.Exited += (s, e) =>
                 {
-                    LogReceived?.Invoke("[-] sing-box core process exited.");
+                    int exitCode;
+                    try { exitCode = process.ExitCode; }
+                    catch { exitCode = -1; }
+
+                    // A process from a previous connection attempt can exit after a new
+                    // process has already been assigned. It must not tear down the new session.
+                    if (!ReferenceEquals(_coreProcess, process))
+                    {
+                        LogReceived?.Invoke($"[i] Ignored exit from an obsolete sing-box process (code {exitCode}).");
+                        return;
+                    }
+
+                    _coreProcess = null;
+                    LogReceived?.Invoke($"[-] sing-box core process exited (code {exitCode}).");
                     CoreExited?.Invoke();
                 };
 
