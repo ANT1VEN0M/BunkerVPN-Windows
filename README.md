@@ -111,7 +111,7 @@ dotnet publish src/BunkerVPN/BunkerVPN.csproj -c Release -r win-x64 --self-conta
 
 - 💬 **Чат сообщества:** [@BUNKER_K0TA](https://t.me/BUNKER_K0TA)
 - 👑 **Создатель:** [@k0tlux](https://t.me/k0tlux)
-- 🤖 **Android-клиент (v1.4.16):** [BunkerVPN для Android](https://github.com/ANT1VEN0M/BunkerVPN)
-- 📡 **Сетевой монитор:** [Bunker URL Test v1.1.10 Universal](https://github.com/ANT1VEN0M/Bunker-Url-Test)
+- 🤖 **Android-клиент (v1.4.17):** [BunkerVPN для Android](https://github.com/ANT1VEN0M/BunkerVPN)
+- 📡 **Сетевой монитор:** [Bunker URL Test v1.1.11 Universal](https://github.com/ANT1VEN0M/Bunker-Url-Test)
 - 🌐 **Официальный веб-портал:** [Bunker Auto-Engine](https://ant1ven0m.github.io/Bunker-Auto-Engine/)
 - 🔌 **Telegram-плагины:** [Bunker Neon Loader & Chat Translator](https://github.com/ANT1VEN0M/Bunker-Auto-Engine/tree/main/plugins)
